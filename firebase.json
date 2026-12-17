@@ -1,4 +1,22 @@
 {
-  "firestore": { "rules": "firestore.rules" },
-  "functions": [{ "source": "functions", "codebase": "default" }]
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "functions": [
+    {
+      "source": ".",
+      "codebase": "default",
+      "ignore": [
+        "node_modules",
+        ".git",
+        "*.html",
+        "*.png",
+        "*.md",
+        "sw.js",
+        "config.js",
+        "manifest.json",
+        "firebase-debug.log"
+      ]
+    }
+  ]
 }

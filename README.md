@@ -4,7 +4,7 @@ The app opens on sample data until you add your Firebase keys. Everything below 
 
 ## 1. Put it on GitHub Pages
 1. On GitHub, make a new repository, for example `bmge-stall`.
-2. Choose **Add file > Upload files** and drag in everything from this folder, including the `fonts`, `icons` and `functions` folders.
+2. Choose **Add file > Upload files**, then **choose your files**, select every file in this folder and commit. There are no subfolders.
 3. Open **Settings > Pages**, pick **Deploy from a branch**, then `main` and `/ (root)`. Your link appears after a minute or two.
 
 ## 2. Connect Firebase
@@ -28,7 +28,7 @@ Alerts inside the app work without this step.
 
 ```
 git clone https://github.com/YOUR-NAME/YOUR-REPO
-cd YOUR-REPO/functions && npm install && cd ..
+cd YOUR-REPO && npm install
 npx firebase-tools login --no-localhost
 npx firebase-tools deploy --only functions --project YOUR-PROJECT-ID
 ```
@@ -49,5 +49,5 @@ Before 4 February the app treats each day as a **Test day**, so you can practise
 | `index.html` | The whole app |
 | `config.js` | Your keys. Keep this file when you update the app |
 | `firestore.rules` | Who can see and change what |
-| `sw.js`, `manifest.json` | Offline use, alerts and the Home Screen icon |
-| `functions/` | Sends phone alerts, 15 minute leadership reminders and the end of day report alert |
+| `sw.js`, `manifest.json`, `.png` files | Offline use, alerts and the Home Screen icon |
+| `alerts.js`, `package.json`, `firebase.json` | Used only for phone alerts. Sends phone alerts, 15 minute leadership reminders and the end of day report alert |
