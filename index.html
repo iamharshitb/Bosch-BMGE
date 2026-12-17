@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BMGE 2027 stall app</title>
+<meta name="claude:search" content="Phone app for running an exhibition stall. Sales colleagues start a customer visit, tap stations on the stall map and rate each stop; stall duty staff swipe to check in and out; the core team sees a live red and green floor plan, books leadership time and reads a day report. Also known as an event app, booth app or lead capture app. Opens with sample data.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b3c49">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BMGE stall">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+/* Colours come from the stall itself: the teal and purple LED tiles.
+   Green and red are kept for one job only, manned and unmanned. */
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(fonts/barlow-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Semi Condensed";font-weight:600;font-display:swap;src:url(fonts/barlow-semi-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Semi Condensed";font-weight:700;font-display:swap;src:url(fonts/barlow-semi-condensed-latin-700-normal.woff2) format("woff2")}
+:root{color-scheme:light;
+  --petrol:#0b3c49;--petrol2:#11566a;--petrol-t:#e4f1f1;--teal:#22b8b0;--vis:#6b21c8;--vis-t:#f1e9fc;
+  --ok:#12803e;--ok-t:#e2f4e8;--bad:#cf0a22;--bad-t:#fdeaec;--warn:#8a5300;--warn-t:#fff1d6;
+  --ink:#0a2129;--ink2:#48606a;--line:#d9e4e5;--bg:#fff;--soft:#f2f7f7;
+  --head:"Barlow Semi Condensed",Barlow,system-ui,sans-serif;--body:Barlow,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:14px;--ease:cubic-bezier(.2,.8,.2,1);--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--body);-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3,p,ul,ol,dl,dd,fieldset{margin:0;padding:0}ul,ol{list-style:none}fieldset{border:0}
+h1,h2,h3,b,.plate,.score,.when{font-family:var(--head)}
+h1{font-size:30px;line-height:1.1;font-weight:700;letter-spacing:-.005em;text-wrap:balance}
+h2{font-size:22px;line-height:1.2;font-weight:700;text-wrap:balance}
+h3{font-size:18px;line-height:1.3;font-weight:700;margin:24px 0 8px}
+b{font-weight:600;font-size:1.06em}small{font-size:14px;color:var(--ink2);line-height:1.4}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:start;touch-action:manipulation}
+button:disabled{cursor:default;opacity:.5}
+:focus-visible{outline:3px solid #2f8fe0;outline-offset:2px}.sheet:focus,.sheet:focus-visible{outline:0}
+.ic{flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.boot{padding:20vh 24px;text-align:center}
+.soft{color:var(--ink2)}.lead{color:var(--ink2);font-size:17px;margin-top:6px}.err{color:var(--bad);font-weight:500;margin-top:12px}
+.hint{color:var(--ink2);font-size:14px;text-align:center;margin-top:14px}.hint.left{text-align:start}.none{color:var(--ink2);padding:10px 0}
+.center{text-align:center}.center>*+*{margin-top:8px}.center .btn{margin-top:20px}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:52px;padding:0 22px;border-radius:var(--r);font-weight:600;font-size:17px;text-align:center;transition:transform .12s,background .15s}
+.btn:active:not(:disabled){transform:scale(.98)}.btn.wide{width:100%;margin-top:16px}.btn.sm{min-height:44px;padding:0 16px;font-size:15px;border-radius:12px}
+.btn.main{background:var(--petrol);color:#fff}.btn.main:hover{background:var(--petrol2)}.btn.soft{background:var(--petrol-t);color:var(--petrol)}.btn.soft:hover{background:#d5e9e9}
+.btn.light{background:#fff;color:var(--petrol);margin-top:16px}.btn.danger{background:var(--bad-t);color:var(--bad)}
+.link{display:block;width:100%;min-height:48px;text-align:center;color:var(--petrol2);font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;margin-top:6px}.link.bad{color:var(--bad)}
+.back{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:0 0 6px -6px;padding-inline-end:10px;font-weight:600;color:var(--petrol2)}
+.icob{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--ink2)}.icob:hover{background:var(--soft)}.icob.ask{background:var(--bad);color:#fff;font-weight:600;font-size:14px;width:56px}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:20px}.pair .btn{padding:0 12px;font-size:16px}
+
+/* forms */
+.field{display:block;margin-top:16px}.field>span{display:block;font-weight:600;margin-bottom:6px}.field small{display:block;margin-top:6px}
+input:not([type=checkbox],[type=file]),textarea,select{width:100%;min-height:52px;font:inherit;color:inherit;padding:12px 14px;border:1.5px solid #b9cbcd;border-radius:12px;background:#fff;-webkit-appearance:none;appearance:none}
+select{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%230b3c49' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;padding-inline-end:38px}
+textarea{resize:vertical;line-height:1.5}input:focus,textarea:focus,select:focus{outline:3px solid #bfe0e0;border-color:var(--petrol2)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.check{display:flex;align-items:center;gap:12px;min-height:52px;font-weight:500;margin-top:8px}.check input{width:24px;height:24px;accent-color:var(--petrol);margin:0}
+.filebtn{position:relative;cursor:pointer}.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:16px}.filebtn:focus-within{outline:3px solid #2f8fe0}
+.search{position:relative;display:block;margin-top:16px}.search .ic{position:absolute;left:15px;top:16px;color:var(--ink2)}.search input{padding-inline-start:46px;background:var(--soft);border-color:transparent;border-radius:var(--r)}
+.seg{display:flex;background:var(--soft);padding:4px;border-radius:var(--r);margin-top:16px}.seg button{flex:1;min-height:44px;border-radius:11px;font-weight:600;text-align:center;color:var(--ink2);padding:0 6px;white-space:nowrap}
+.seg button.on{background:#fff;color:var(--petrol);box-shadow:0 1px 4px rgba(11,60,73,.18)}.seg i{font-style:normal;font-weight:500;margin-inline-start:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid #b9cbcd;font-weight:500}.chip.on{background:var(--petrol);border-color:var(--petrol);color:#fff}
+.switch{-webkit-appearance:none;appearance:none;flex:none;width:52px;height:32px;border-radius:16px;background:#b5c5c8;position:relative;margin:0;transition:background .2s}.switch::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s var(--ease)}.switch:checked{background:var(--petrol)}.switch:checked::after{transform:translateX(20px)}
+
+/* first page */
+.entry{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:var(--petrol)}
+.hero{position:relative;flex:1000 1 190px;min-height:190px;max-height:46vh;padding-top:var(--sat);overflow:hidden;perspective:760px}.hero .tiles{position:relative;margin-inline:auto}
+.floor{position:absolute;left:50%;bottom:-30px;width:min(118%,660px);transform:translateX(-50%) rotateX(62deg);transform-origin:50% 100%}.fl{fill:#0f4a59}.fr{fill:#17647a}.fw{fill:#5cc9c4}.fs{fill:#b98bff;animation:px 4s ease-in-out infinite}
+.tiles{width:100%;max-width:560px;display:block}.tiles .px{animation:px 5s ease-in-out infinite}@keyframes px{50%{opacity:.55}}
+.tiles.small .px{animation:none}
+.epanel{background:#fff;border-radius:26px 26px 0 0;padding:28px 22px calc(28px + var(--sab));flex:1 0 auto;width:100%}
+.epanel>*,.epanel>form{max-width:440px;margin-inline:auto;width:100%;display:block}.epanel .back{display:inline-flex;width:auto}.epanel>.back{margin-inline:0}
+.epanel form>*{max-width:none}
+.roles{display:grid!important;gap:10px;margin-top:20px!important}
+.roles button{display:flex;align-items:center;gap:14px;min-height:78px;padding:12px 14px;border-radius:18px;background:var(--soft);transition:background .15s}.roles button:hover{background:var(--petrol-t)}.roles button>span:nth-child(2){flex:1}.roles b{display:block;font-size:20px}.roles small{display:block}
+.ri{flex:none;width:48px;height:48px;border-radius:14px;background:var(--petrol);color:#fff;display:grid;place-items:center}
+.pin{position:relative;display:block;margin-top:22px}.pin input{position:absolute;inset:0;opacity:0;height:100%}.boxes{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.boxes i{height:60px;border-radius:12px;border:1.5px solid #b9cbcd;display:grid;place-items:center}.boxes i.full::after{content:"";width:13px;height:13px;border-radius:50%;background:var(--petrol)}.pin:focus-within .cur{border-color:var(--petrol2);box-shadow:0 0 0 3px #bfe0e0}
+
+/* frame */
+.app{min-height:100vh;min-height:100dvh;padding-bottom:calc(76px + var(--sab))}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:4px;height:calc(56px + var(--sat));padding:var(--sat) 10px 0 16px;background:var(--petrol);color:#fff}
+.brand{flex:1;display:flex;align-items:center;gap:10px;font:600 17px var(--head);white-space:nowrap;overflow:hidden}.brand .tiles{width:56px;flex:none}
+.demo{min-height:44px;padding:0 4px;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.tbtn{position:relative;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;flex:none}.tbtn i{position:absolute;top:4px;right:3px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--bad);font:600 12px/18px var(--body);text-align:center}
+.tbtn.me{font:600 14px var(--head)}.tbtn.me::before{content:"";position:absolute;inset:5px;border:1.5px solid rgba(255,255,255,.6);border-radius:50%}
+.offline{background:var(--warn-t);color:var(--warn);font-weight:500;font-size:14px;padding:10px 16px}
+.nav{position:fixed;inset:auto 0 0;z-index:20;display:flex;background:#fff;border-top:1px solid var(--line);padding:6px 6px calc(6px + var(--sab))}
+.nav button{flex:1;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:14px;font-size:13px;font-weight:600;color:var(--ink2);text-align:center}.nav button.on{color:var(--petrol);background:var(--petrol-t)}
+main{animation:in .25s var(--ease)}@keyframes in{from{opacity:0;transform:translateY(6px)}}.entry{animation:none}
+.pad{padding:22px 16px 28px;max-width:640px;margin-inline:auto}.pad.tight{padding-top:14px}
+.sub{font-size:19px;margin:26px 0 6px}.pad>.sub:first-child{margin-top:0}
+.band{background:var(--petrol);color:#fff;padding:14px 16px 22px;transition:background .3s}.band>*{max-width:608px;margin-inline:auto}.map+*{margin-top:10px}.band small{color:#bfe3e1;font-size:15px;font-weight:500;display:block}.band p{color:#dcefee;margin-top:4px}.band h1{margin-top:2px}
+
+/* lists */
+.list li{border-bottom:1px solid var(--line)}.list li:last-child{border:0}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:8px 0}.rt{flex:1}.rt b,.rt small{display:block}.rt b{line-height:1.3}.row>.ic{color:#8aa0a6}
+.av{flex:none;width:42px;height:42px;border-radius:50%;background:var(--petrol-t);color:var(--petrol);display:grid;place-items:center;font:600 15px var(--head)}.av.xl{width:64px;height:64px;font-size:22px;margin-inline:auto}.shead .av.xl{margin:0}
+.vip{font:600 12px var(--body);background:var(--vis-t);color:var(--vis);border-radius:6px;padding:2px 7px;margin-inline-start:8px;vertical-align:2px}
+.done,.yes{color:var(--ok);font-weight:600}.todo{color:var(--warn);font-weight:600}.yes{display:inline-flex;gap:5px;align-items:center}.band .yes{color:#fff;margin-top:14px}
+.score{font-weight:700;font-size:20px;color:var(--vis)}.when{font-weight:600;width:72px;flex:none;color:var(--petrol2)}
+.plate{flex:none;display:inline-grid;place-items:center;width:38px;height:38px;border-radius:10px;font-weight:700;font-size:18px;color:#fff;background:var(--petrol);box-shadow:inset 0 0 0 2px transparent,inset 0 0 0 3px rgba(255,255,255,.55)}
+.plate.ok{background:var(--ok)}.plate.bad{background:var(--bad)}.plate.warn{background:var(--warn)}.plate.none,.plate.mute{background:#587078}.plate.vis{background:var(--vis)}.plate.clear{background:rgba(255,255,255,.14)}
+.plate.sm{width:28px;height:28px;border-radius:8px;font-size:14px;box-shadow:none}.plate.lg{width:64px;height:64px;border-radius:17px;font-size:30px;box-shadow:inset 0 0 0 4px transparent,inset 0 0 0 5.5px rgba(255,255,255,.6)}
+.heat{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:14px;padding:3px 10px;border-radius:9px;white-space:nowrap;background:var(--soft);color:var(--ink2)}.heat.hot{background:var(--vis);color:#fff}.heat.warm{background:var(--vis-t);color:var(--vis)}.heat.live{background:var(--petrol);color:#fff}
+.cards{display:grid;gap:10px;margin-top:14px}.card{display:block;width:100%;background:var(--soft);border-radius:18px;padding:14px 16px;transition:background .15s}.card:hover{background:var(--petrol-t)}.ct{display:flex;justify-content:space-between;gap:10px;align-items:center}.ct>b{font-size:19px}.card>small{display:block}.card .foot{margin-top:8px}
+.plates{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px;align-items:center}.plates i{font-style:normal;font-size:14px;color:var(--ink2)}
+.sample{font-size:14px;color:var(--warn);background:var(--warn-t);padding:10px 14px;border-radius:12px;margin-top:14px}
+.empty{text-align:center;padding:36px 12px}.empty .tiles{width:130px;margin:0 auto 18px}.empty h3{margin:0 0 4px;font-size:20px}.empty p{color:var(--ink2);max-width:34ch;margin-inline:auto}
+
+/* map */
+.mapblock{margin-top:14px}.map{margin-top:12px;background:#dfeaea;border-radius:20px;overflow:hidden}.map svg{display:block;width:100%;height:auto}
+.deck{fill:#eef5f5}.research{fill:#fff}.room{fill:#e3eeee}.wall{fill:var(--petrol)}.desk{fill:#9db8bd}.stair rect{fill:#d3e2e3}.stair path{stroke:#b4cacd;stroke-width:.05}.extra{fill:#d5e2e3}.foot rect,.map .foot{fill:#c5d7da}.map .foot.sel{fill:#8fb3b8}
+.plinth{fill:#dae7e8}.veh{fill:#a9c0c5}.glass{fill:#7e9ca3}.ribs{stroke:#93adb3;stroke-width:.06;fill:none}
+.names text{fill:#47626b;font-family:var(--body);font-weight:500;text-anchor:middle}.names .soft{fill:#587078}.names .big{font:700 1.15em var(--head);fill:#33505a}
+.enter{cursor:pointer}.enter text{font-family:var(--head);font-weight:700;text-anchor:middle;fill:var(--petrol)}.enter .sub{font-family:var(--body);font-weight:500;fill:#48606a;text-decoration:underline}
+.dot.ok{fill:var(--ok)}.dot.bad{fill:var(--bad)}.dot.none{fill:#587078}.dot.vis{fill:var(--vis)}.dot{pointer-events:none}
+.pin{cursor:pointer;outline:0}.pin .body{transition:fill .3s}.pin.ok .body{fill:var(--ok)}.pin.bad .body,.pin .pulse,.pin .warn{fill:var(--bad)}.pin.none .body{fill:#587078}.pin.vis .body{fill:var(--vis)}.pin .edge{fill:none;stroke:#fff;stroke-opacity:.6}
+.pin text{fill:#fff;font-family:var(--head);font-weight:700;text-anchor:middle}.pin .gi{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.pin .tick{fill:#fff;stroke:var(--vis);stroke-width:.06}.pin .tickp{fill:none;stroke:var(--vis);stroke-linecap:round;stroke-linejoin:round}.pin .warn{stroke:#fff;stroke-width:.07}
+.pin:focus-visible .body{stroke:#2f8fe0;stroke-width:.18}.pin.sel .body{stroke:var(--ink);stroke-width:.14}.pin:active .body{opacity:.8}
+.pulse{transform-box:fill-box;transform-origin:center;animation:pulse 1.8s ease-out infinite}@keyframes pulse{from{opacity:.55;transform:scale(1)}to{opacity:0;transform:scale(1.9)}}
+.key{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:15px;font-weight:500}.k{display:inline-flex;align-items:center;gap:7px}.k::before{content:"";width:12px;height:12px;border-radius:4px;background:var(--ok)}.k.bad::before{background:var(--bad)}.k.vis::before{background:var(--vis)}
+
+/* sheets and messages */
+.scrim{position:fixed;inset:0;z-index:50;background:rgba(6,30,37,.55);display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}@keyframes fade{from{opacity:0}}
+.sheet{position:relative;width:100%;max-width:560px;max-height:calc(94dvh - var(--sat));overflow-y:auto;overscroll-behavior:contain;background:#fff;border-radius:24px 24px 0 0;padding:26px 20px calc(22px + var(--sab));animation:up .3s var(--ease)}.sheet.tall{min-height:70dvh}@keyframes up{from{transform:translateY(60px);opacity:0}}
+.xbtn{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;background:var(--soft);display:grid;place-items:center;z-index:1}.sheet h2{padding-inline-end:48px}.sheet .center h2{padding:0}
+.shead{display:flex;gap:16px;align-items:center;margin-bottom:8px;padding-inline-end:44px}.shead h2{padding:0}
+.rate{margin-top:18px}.rate legend{font-weight:600;padding:0;margin-bottom:8px}.rate div{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.rate button{height:50px;border-radius:12px;background:var(--soft);text-align:center;font:600 19px var(--head);transition:background .15s,color .15s}.rate button.on{background:var(--vis);color:#fff}.rate p{display:flex;justify-content:space-between;font-size:13px;color:var(--ink2);margin-top:4px}
+.trail{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.trail button{display:grid;justify-items:center;gap:4px;min-width:48px}.cue{font-size:15px;color:var(--ink2);margin-top:12px}.tight .cue{margin:0;font-size:16px}
+.toast{position:fixed;left:50%;top:calc(5px + var(--sat));transform:translateX(-50%);z-index:80;background:var(--ink);color:#fff;font-weight:600;padding:11px 20px;border-radius:14px;width:max-content;max-width:calc(100vw - 32px);animation:up2 .3s var(--ease);text-align:center}.toast.bad{background:var(--bad)}.toast.ok{background:#fff;color:var(--petrol)}.toast{box-shadow:0 8px 26px rgba(6,30,37,.35)}@keyframes up2{from{opacity:0;transform:translate(-50%,-14px)}}
+.banner{position:fixed;top:calc(8px + var(--sat));left:10px;right:10px;margin-inline:auto;max-width:540px;z-index:90;display:flex;gap:14px;align-items:center;padding:16px 18px;border-radius:18px;background:var(--petrol2);color:#fff;font-weight:600;box-shadow:0 12px 34px rgba(6,30,37,.4);animation:down .35s var(--ease)}.banner.unmanned{background:var(--bad)}.banner.manned{background:var(--ok)}.banner.break{background:var(--warn)}@keyframes down{from{opacity:0;transform:translateY(-30px)}}
+.alerts li{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--line);color:var(--petrol2)}.alerts li:last-child{border:0}.alerts p{flex:1;color:var(--ink)}.alerts small{display:block}.alerts .unmanned{color:var(--bad)}.alerts .manned{color:var(--ok)}.alerts .break{color:var(--warn)}.alerts .new p{font-weight:600}.alerts .new small{font-weight:400}
+
+/* live visit */
+.livevisit .band{display:flex;align-items:center;gap:12px;position:sticky;top:calc(56px + var(--sat));z-index:15;padding-block:8px 16px}.livevisit .band>div{flex:1;margin:0}.livevisit h1{font-size:26px}
+.ghost{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid rgba(255,255,255,.5);font-weight:600;flex:none}
+.dock{position:sticky;bottom:calc(71px + var(--sab));z-index:10;padding:10px 16px 12px;background:linear-gradient(rgba(255,255,255,0),#fff 30%);max-width:640px;margin-inline:auto}.dock .btn{margin:0;box-shadow:0 6px 20px rgba(11,60,73,.28)}.pad .dock{padding-inline:0}
+
+/* session detail */
+.meta{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:15px;margin-top:12px}
+.stops li{display:flex;gap:14px;align-items:flex-start;padding-bottom:16px;position:relative}.stops li:not(:last-child)::before{content:"";position:absolute;left:18px;top:40px;bottom:2px;width:2px;background:var(--line)}.stops div{flex:1}.stops b{display:block;line-height:1.3}
+.marks{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;font-size:14px;color:var(--ink2)}.marks b{display:inline;color:var(--vis);margin-inline-start:5px;font-size:15px}
+.notes li{display:flex;flex-wrap:wrap;align-items:center;background:var(--soft);border-radius:14px;padding:12px 14px;margin-top:8px}.notes p{flex:1 0 100%;white-space:pre-wrap;overflow-wrap:anywhere}.notes small{flex:1}.notes .icob{margin:-6px -8px -8px 0}.notes .none{background:none;padding:4px 0}
+
+/* duty */
+.duty .band{text-align:center;padding-block:20px 26px}.duty.on .band{background:var(--ok)}.duty.on .band small,.duty.on .band p{color:#fff}.dplate{margin-bottom:10px}.dplate .plate{width:84px;height:84px;border-radius:22px;font-size:42px}.dplate .plate.ok{background:rgba(255,255,255,.2)}
+.swipe{position:relative;height:68px;border-radius:34px;background:var(--ok-t);overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none}.swipe .fill{position:absolute;inset:0 auto 0 0;background:var(--ok);border-radius:34px}.swipe .txt{position:absolute;inset:0 16px 0 64px;display:grid;place-items:center;font:600 19px var(--head);color:#0c5f2d}
+.swipe .knob{position:absolute;left:4px;top:4px;width:60px;height:60px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center;touch-action:none;cursor:grab}.swipe.out{background:#fdeaec}.swipe.out .fill,.swipe.out .knob{background:var(--bad)}.swipe.out .txt{color:#a50a1d}
+.swipe:not(.drag) .knob,.swipe:not(.drag) .fill{transition:transform .25s var(--ease),width .25s var(--ease)}.swipe.nudge .knob{animation:nudge .5s var(--ease)}@keyframes nudge{40%{transform:translateX(34px)}}
+.mate{display:flex;align-items:center;gap:12px;min-height:56px}.mate>i{flex:none;width:12px;height:12px;border-radius:4px;background:var(--ok)}.mate>i.bad{background:var(--bad)}.mate>i.warn{background:var(--warn)}.mate b,.mate small{display:block}
+.stat,.fold{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:10px 16px;border-radius:16px;background:var(--soft);margin-top:10px}.stat b{font-size:28px;font-weight:700}.stat span,.fold b{flex:1}.fold>.ic:last-child,summary>.ic:last-child{transition:transform .2s}.fold.open>.ic:last-child,details[open]>summary>.ic:last-child{transform:rotate(90deg)}
+.script{white-space:pre-wrap;padding:14px 16px;border-inline-start:4px solid var(--teal);margin:12px 0 4px;background:var(--soft);border-radius:4px 14px 14px 4px;overflow-wrap:anywhere}
+
+/* core */
+.band.alarm{background:var(--bad)}.band.alarm small{color:#ffe1e4}.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}.nums>*{font-size:13px;line-height:1.25;display:block;color:#fff;min-height:44px}.nums b{display:block;font-size:26px;font-weight:700;line-height:1.1}
+.days{display:flex;gap:8px;overflow-x:auto;margin:16px -16px 0;padding:2px 16px 6px;scrollbar-width:none}.days button{flex:1 0 74px;min-height:58px;border-radius:14px;background:var(--soft);text-align:center;padding:6px 4px}.days small,.days b{display:block;line-height:1.25;white-space:nowrap}.days .on{background:var(--petrol);color:#fff}.days .on small{color:#bfe3e1}
+.gridwrap{overflow-x:auto;margin:12px -16px 0;padding:0 16px}.dgrid{--t:50px;min-width:calc(var(--t) + var(--n)*104px)}.gh{display:grid;grid-template-columns:var(--t) repeat(var(--n),1fr);gap:4px;padding-bottom:8px}.gh b{line-height:1.2}.gh small{display:block;font-weight:400;font-family:var(--body);font-size:13px}
+.gb{position:relative;display:grid;grid-template-columns:var(--t) repeat(var(--n),1fr);gap:4px}.times{position:relative}.times span{position:absolute;font-size:13px;color:var(--ink2);transform:translateY(-2px);white-space:nowrap}.gc{position:relative}
+.cell{display:grid;place-items:center;width:100%;height:calc(var(--h) - 3px);margin-bottom:3px;border-radius:9px;background:var(--soft);color:#8aa0a6}.cell:hover:not(:disabled){background:var(--petrol-t);color:var(--petrol)}.cell.past{opacity:1;background:#f7fafa;color:transparent}
+.book{position:absolute;left:0;right:0;border-radius:9px;background:#c9dadd;color:var(--ink);padding:5px 9px;overflow:hidden;display:block;line-height:1.2;font-size:14px}.book b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.book span{display:block;font-size:13px}.book.mine{background:var(--petrol);color:#fff}.book.ack b::after{content:" \2713"}
+.nowline{position:absolute;left:var(--t);right:0;height:2px;background:var(--bad);pointer-events:none}.nowline::before{content:"";position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--bad)}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:10px 20px;margin-top:16px}.dl dt{color:var(--ink2)}.dl dd{font-weight:500;overflow-wrap:anywhere}.dl.big{grid-template-columns:1fr;gap:0;margin-top:18px}.dl.big dt{font-size:14px;margin-top:14px}.dl.big dd{font-size:18px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:18px 12px;margin-top:18px}.kpis b{display:block;font-size:44px;font-weight:700;line-height:1;color:var(--petrol)}.kpis span{color:var(--ink2)}.kpis div:first-child b{color:var(--vis)}
+.report h2{margin-top:32px}.bars{margin-top:12px}.bars li{display:grid;grid-template-columns:28px minmax(0,8.2em) 1fr 30px;gap:10px;align-items:center;min-height:38px}.bn{font-size:15px;line-height:1.2}.bt{display:flex;align-items:center;gap:7px}.bt i{height:18px;border-radius:5px;background:var(--petrol);min-width:4px;max-width:calc(100% - 24px)}.bt em{font-style:normal;font-weight:600;font-size:15px}.bars li>b{text-align:end;color:var(--vis)}
+.hours{display:flex;gap:6px;align-items:flex-end;height:150px;margin-top:12px}.hours div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;text-align:center}.hours i{border-radius:6px 6px 0 0;background:var(--teal);min-height:2px}.hours em{font-style:normal;font-weight:600;font-size:15px}.hours small{margin-top:5px}
+.agenda{margin-top:14px}.agenda li{display:flex;gap:14px;padding:13px 0;border-bottom:1px solid var(--line);align-items:baseline}.agenda time{flex:none;width:74px;font:600 16px var(--head);color:var(--petrol2)}.agenda div{flex:1}.agenda b,.agenda small{display:block}.agenda em{font-style:normal;font-weight:600;font-size:14px;color:#fff;background:var(--petrol);padding:2px 10px;border-radius:8px}
+details summary{list-style:none;cursor:pointer}summary::-webkit-details-marker{display:none}.scripts{margin-top:10px}.scripts details{border-bottom:1px solid var(--line);padding-bottom:0}.scripts details[open]{padding-bottom:14px}.scripts summary,.setc summary{display:flex;align-items:center;gap:12px;min-height:62px}.scripts summary b,.setc summary b{flex:1}
+.setc{background:var(--soft);border-radius:18px;margin-top:10px}.setc summary{padding:10px 14px;min-height:72px}.setc .ri{width:40px;height:40px;border-radius:12px}.setc>div{padding:2px 14px 18px}.setc .search input,.setc .btn.soft{background:#fff}
+.push{display:flex;gap:14px;align-items:center;background:var(--soft);border-radius:16px;padding:14px 16px;margin-top:14px}.push div{flex:1}.push b,.push small{display:block}
+.tries{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.tries button{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 14px;border-radius:14px;background:var(--soft);font-weight:600;line-height:1.25}.tries button:hover{background:var(--petrol-t)}
+
+/* laptop */
+@media(min-width:900px){
+  .app{padding:0 0 40px 104px}.nav{inset:calc(56px + var(--sat)) auto 0 0;width:104px;flex-direction:column;border:0;border-inline-end:1px solid var(--line);padding:14px 10px;gap:6px}.nav button{flex:none;min-height:70px}
+  .top{margin-inline-start:-104px;padding-inline:24px 18px}.pad{max-width:860px;padding:30px 32px}.band{padding-inline:32px;padding-block:22px 28px}.band>*{max-width:796px}.now .pad,.report .pad{max-width:1240px}.now .band>*,.report .band>*{max-width:1176px}
+  .cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:40px;align-items:start}.report .cols{grid-template-columns:1fr 1fr}.now .cols .sub:first-child{margin-top:14px}.kpis{grid-template-columns:repeat(4,1fr)}.nums{grid-template-columns:repeat(4,150px)}
+  .dock{bottom:0;max-width:860px;padding-inline:32px}.dock .btn{max-width:420px;margin-inline:auto;display:flex}.scrim{align-items:center;padding:24px}.sheet{border-radius:24px;padding:30px 28px;max-height:88vh}.sheet.tall{min-height:0}
+  .entry{flex-direction:row;align-items:stretch}.hero{flex:1.1;max-height:none;padding:0 4vw}.floor{bottom:4vh;width:88%}.epanel{flex:1;border-radius:0;display:grid;align-content:center;padding:40px 5vw}.epanel>.back{margin-inline:auto;width:100%;max-width:440px}.tiles{max-width:720px}
+  .livevisit .band>div{margin:0}.livevisit .band{padding-inline:max(32px,calc((100% - 796px)/2))}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"><div class="boot"><h1>BMGE 2027 stall</h1><p>Opening the app…</p></div></div>
+<script src="config.js"></script>
+<script>/* Preact 11.3.0 and htm 3.1.1, MIT and Apache 2.0 licences */
+(()=>{var v,l_,j_,H,J,I,a_,L,p_,Q,K,I_,F=Symbol.for("pv"),q={},O=[],q_=/^m(i|n|o|s|text|space)$/,h_=Array.isArray,X=O.slice,U=Object.assign;function D(e){e&&e.parentNode&&e.remove()}function d_(e,_,n){var o,u,t,r={},c=arguments.length;for(t in _)t=="key"?o=_[t]:t=="ref"&&typeof e!="function"?u=_[t]:r[t]=_[t];return c>2&&(r.children=c>3?X.call(arguments,2):n),A(e,r,o,u,null)}function A(e,_,n,o,u){var t={type:e,props:_,key:n,ref:o,__k:null,__:null,__b:0,__e:null,__c:null,constructor:F,__v:u||++l_,__i:-1,__u:0};return!u&&v.vnode&&v.vnode(t),t}function E(e){return e.children}function R(e,_){this.props=e,this.context=_,this.__g=0}function N(e,_){if(_!=null){for(var n;_<e.__k.length;_++)if((n=e.__k[_])&&n.__e)return n.__e;if(typeof e.type!="function"||e.props.__P)return null}return e.__&&N(e.__,e.__i+1)}function s_(e){(8&e.__g||(e.__g|=8,H.push(e),I++))&&J==v.debounceRendering||((J=v.debounceRendering)||queueMicrotask)(v_)}function v_(){try{for(var e,_,n,o,u,t,r,c=1;H.length;)if(v.__k&&v.__k(),H.length>c&&H.sort(a_),e=H.shift(),c=H.length,e&&8&e.__g&&(u=e.__P)&&(o=(_=e.__v).__e,t=[],r=[],(n=U({constructor:F},_)).__v=_.__v+1,v.vnode&&v.vnode(n),Y(u,n,_,e.__n,u.namespaceURI,32&_.__u?[o]:null,t,o||N(_),32&_.__u,r),n.__v=_.__v,n.__.__k[n.__i]=n,k_(t,n,r),_.__=_.__e=null,n.__e!=o))for(;(n=n.__)&&n.__c&&!n.props.__P;)n.__e=null,n.__k.some(function(f){return f&&(n.__e=f.__e)})}finally{(I=H.length)&&(J||queueMicrotask)(v_)}}function m_(e,_,n,o,u,t,r,c,f,h,s){var d,l,i,a,k,m,g,p=o.__k||O;for(h_(_)||(_=[_]),f=O_(n,_,p,f,m=_.length),d=0;d<m;d++)(i=n.__k[d])!=null&&(l=~i.__i&&p[i.__i]||q,i.__i=d,g=Y(e,i,l,u,t,r,c,f,h,s),a=i.__e,(l.ref!=i.ref||8&l.__u)&&(l.ref&&Z(l.ref,null,i,l),i.ref&&s.push(i.ref,i.__c||a,i)),k=k||a,!(4&i.__u)||i.__v&&f&&f==l.__e&&typeof i.type=="function"?typeof i.type=="function"&&g!==void 0?f=g:a&&(f=a.nextSibling):f=g_(i,f,e,!l.__v),l.__&&(l.__=l.__e=null),i.__u&=-21);return n.__e=k,f}function O_(e,_,n,o,u){var t,r,c,f,h,s,d,l,i,a=n.length,k=a,m=0,g=0,p=e.__k=Array(u);for(t=0;t<u;t++)(r=_[t])!=null&&typeof r!="boolean"&&typeof r!="function"?(typeof r!="object"||r.constructor===String?r=p[t]=A(null,r):h_(r)?r=p[t]=A(E,{children:r}):r.constructor===F&&r.__b?r=p[t]=A(r.type,r.props,r.key,r.ref,r.__v):p[t]=r,f=t+m,r.__=e,r.__b=e.__b+1,c=null,~(h=r.__i=B_(r,n,f,k))&&(k--,(c=n[h])&&(c.__u|=2)),c&&c.__v?(r.__u|=16,h==f-1?m--:h==f+1?m++:h!=f&&(h>f?m--:m++,g=1)):(~h||(u>a?m--:u<a&&m++),typeof r.type!="function"&&(r.__u|=4))):p[t]=null;if(g){for(s=[],d=[],t=0;t<u;t++)if((r=p[t])&&16&r.__u){for(m=0,l=s.length;m<l;)s[i=m+l>>1]<r.__i?m=i+1:l=i;s[m]=r.__i,d[t]=m+1}for(m=s.length;t--;)d[t]&&(d[t]==m?m--:p[t].__u|=4)}if(k)for(t=0;t<a;t++)!(c=n[t])||2&c.__u||(c.__e==o&&(o=N(c)),__(c,c));return o}function g_(e,_,n,o){var u,t,r,c,f;if(typeof e.type=="function"){if(e.props.__P)return _;if(u=e.__k)for(t=0;t<u.length;t++)(r=u[t])&&(r.__=e,_=g_(r,_,n,!1));return _}for(_&&!_.parentNode&&(_=N(e))&&!_.parentNode&&(_=null),c=e.__e,f=_;f&&f.nodeType==8;)f=f.nextSibling;for(c!=f&&(!o&&n.moveBefore&&c.parentNode?n.moveBefore(c,_):n.insertBefore(c,_||null)),_=c;(_=_&&_.nextSibling)&&_.nodeType==8&&!_.data.startsWith("$s"););return _}function B_(e,_,n,o){var u,t=e.key,r=e.type,c=_[n],f=c&&!(2&c.__u);if(c===null&&t==null||f&&t==c.key&&r==c.type)return n;if(o>(f?1:0)){for(u=n-1;u>=0;u--)if((c=_[u])&&!(2&c.__u)&&t==c.key&&r==c.type)return u;for(u=n+1;u<_.length;u++)if((c=_[u])&&!(2&c.__u)&&t==c.key&&r==c.type)return u}return-1}function f_(e,_,n){n==null&&(n=""),_[0]=="-"?e.setProperty(_,n):e[_]=n}function $(e,_,n,o,u){var t,r;if(_=="style")if(typeof n=="string")e.style.cssText=n;else{if(typeof o=="string"&&(e.style.cssText=o=""),o)for(_ in o)n&&_ in n||f_(e.style,_);if(n)for(_ in n)o&&n[_]===o[_]||f_(e.style,_,n[_])}else if(_[0]=="o"&&_[1]=="n")typeof n!="function"&&(n=null),(e.__e||(e.__e={}))[_]=n,n&&typeof o=="function"||(r=K[_]||(K[_]=V_(_)),(e.__a||(e.__a={}))[_]=Q,t=_!=(_=_.replace(p_,"$1")),(_=_.slice(2))[0]<"a"&&(_=_.toLowerCase()),n?e.addEventListener(_,r,t):e.removeEventListener(_,r,t));else{if(u=="http://www.w3.org/2000/svg")_=_.replace(/xlink(H|:h)/,"h").replace(/sName$/,"s");else if(_!="width"&&_!="height"&&_!="href"&&_!="list"&&_!="form"&&_!="tabIndex"&&_!="download"&&_!="rowSpan"&&_!="colSpan"&&_!="role"&&_!="popover"&&_ in e)try{return void(e[_]=n??"")}catch{}if(typeof n=="function")return;n==null||n===!1&&_[4]!="-"?e.removeAttribute(_):e.setAttribute(_,_=="popover"&&n==1?"":n)}}function V_(e){return function(_){var n=this.__e;if(n){if(n=n[e],_[L]==null)_[L]=Q++;else if(_[L]<this.__a[e])return;return n(v.event?v.event(_):_)}}}function Y(e,_,n,o,u,t,r,c,f,h){var s,d,l,i,a,k,m,g,p,b,y,G,u_,r_,T,i_,S,M,P=_.type;if(_.constructor!==F)return null;128&n.__u&&(f=32&n.__u,s=n.__c.__z)&&(_.__u|=f,d=t=[],s.nodeType==8?c=j(s,t):t.push(s),c=t[0]||c),(s=v.__b)&&s(_);_:if(typeof P=="function"){l=r.length;try{if(g=_.props,p=(s=P.prototype)&&s.render,b=(s=P.contextType)&&o[s.__c],y=s?b?b.props.value:s.__:o,(i=n.__c)?(_.__c=i,2&i.__g&&(i.__g|=1)):(p?_.__c=i=new P(g,y):(_.__c=i=new R(g,y),i.constructor=P,i.render=G_),b&&b.sub(i),i.state||(i.state={}),i.__n=o,i.__g|=8,i.__h=[],i.__k=[]),p&&(i.__s||(i.__s=i.state),P.getDerivedStateFromProps&&(i.__s==i.state&&(i.__s=U({},i.__s)),U(i.__s,P.getDerivedStateFromProps(g,i.__s)))),a=i.props,k=i.state,i.__v=_,n.__c){if(g!==a&&p&&!P.getDerivedStateFromProps&&i.componentWillReceiveProps&&i.componentWillReceiveProps(g,y),_.__v==n.__v&&!(8&i.__g)||!(4&i.__g)&&i.shouldComponentUpdate&&i.shouldComponentUpdate(g,i.__s,y)===!1){_.__v!=n.__v&&(i.props=g,i.state=i.__s,i.__g&=-9),_.__e=n.__e,_.__k=n.__k,_.__k.some(function(C){C&&(C.__=_)}),O.push.apply(i.__h,i.__k),i.__k=[],i.__h.length&&r.push(i),c=N(n);break _}i.componentWillUpdate&&i.componentWillUpdate(g,i.__s,y),p&&i.componentDidUpdate&&i.__h.push(function(){i.componentDidUpdate(a,k,m)})}else p&&!P.getDerivedStateFromProps&&i.componentWillMount&&i.componentWillMount(),p&&i.componentDidMount&&i.__h.push(i.componentDidMount);i.context=y,i.props=g,i.__P=e,i.__g&=-5,G=v.__r,u_=p?1:25;do i.__g&=-9,G&&G(_),s=i.render(i.props,i.state=i.__s,i.context);while(8&i.__g&&--u_);p&&(O.push.apply(i.__h,i.__k),i.__k=[]),i.state=i.__s,i.getChildContext&&(o=U({},o,i.getChildContext())),p&&n.__c&&i.getSnapshotBeforeUpdate&&(m=i.getSnapshotBeforeUpdate(a,k)),r_=s&&s.type===E&&s.key==null?s.props.children:s,g.__P&&(s=c,u=(e=g.__P).namespaceURI,f=t=null,n.props&&n.props.__P!=e&&(n.__k.some(function(C){C&&__(C,C)}),n.__k=null),c=n.__k&&N(n,0)),c=m_(e,r_,_,n,o,u,t,r,c,f,h),g.__P&&(_.__e=null,c=s),_.__u&=-161,d&&d.some(D),i.__h.length&&r.push(i),1&i.__g&&(i.__g&=-4)}catch(C){if(r.length=l,_.__v=null,f||t)if(C&&C.then){if(_.__u|=128|f,t){for(~(S=t.indexOf(c||void 0))||(S=t.length);(M=t[S-1])&&M.nodeType==8;)S--;for(;S<t.length;S++)if(M=t[S])if(t[S]=null,T){if(M==i_)break}else{if(M.nodeType!=8)break;M.data.startsWith("$s")&&(i_=j(T=M))}}if(!T){for(;c&&c.nodeType==8&&c.nextSibling;)c=c.nextSibling;T=c}(s=j(T=_.__c.__z||(_.__c.__z=T)))?(_.__e=T,c=s):_.__e=c,c=c&&c.nextSibling}else t&&t.some(D);else _.__e=n.__e;_.__k||(_.__k=n.__k||[]),_.__k.some(function(c_){c_&&(c_.__=_)}),C&&C.then||y_(_),(s=n.__c)&&s.__v!=_&&((_.__c=s).__v=_),v.__e(C,_,n)}}else c=_.__e=z_(n.__e,_,n,o,u,t,r,f,h,e);return(s=v.diffed)&&s(_),c}function j(e,_){if(e&&e.nodeType==8&&e.data.startsWith("$s"))for(var n=1;e=e.nextSibling;){if(e.nodeType==8){if(e.data.startsWith("$s"))n++;else if(e.data.startsWith("/$s")&&!--n)return e}_&&_.push(e)}}function y_(e){e&&(e.__c&&(e.__c.__g|=4),e.__k&&e.__k.some(y_))}function k_(e,_,n){for(var o=0;o<n.length;)Z(n[o++],n[o++],n[o++]);v.__c&&v.__c(_,e),e.some(function(u){try{e=u.__h,u.__h=[],e.some(function(t){t.call(u)})}catch(t){v.__e(t,u.__v)}})}function z_(e,_,n,o,u,t,r,c,f,h){var s,d,l,i,a,k,m,g,p=n.props||q,b=_.props,y=_.type;if(y=="svg"?u="http://www.w3.org/2000/svg":y=="math"?u="http://www.w3.org/1998/Math/MathML":u||(u="http://www.w3.org/1999/xhtml"),t){for(s=0;s<t.length;s++)if((a=t[s])&&(y?a.localName==y:a.nodeType==3)){e=a,t[s]=null;break}}if(!e){if(g=h.ownerDocument||document,!y)return g.createTextNode(b);e=g.createElementNS(u,y,b.is?b:h),c&&(v.__m&&v.__m(_,t),c=!1),t=null}if(y){if(h=y=="template"&&e.content||e,t=y=="textarea"&&b.defaultValue!=null?null:t&&X.call(h.childNodes),!c&&t)for(p={},s=0;s<e.attributes.length;s++)p[(a=e.attributes[s]).name]=a.value;for(s in p)a=p[s],s=="dangerouslySetInnerHTML"?l=a:s=="children"||s in b||s=="value"&&"defaultValue"in b||s=="checked"&&"defaultChecked"in b||$(e,s,null,a,u);for(s in b)a=b[s],s=="children"?i=a:s=="dangerouslySetInnerHTML"?d=a:s=="value"?k=a:s=="checked"?m=a:c&&typeof a!="function"||p[s]===a||$(e,s,a,p[s],u);d?(c||l&&(d.__html==l.__html||d.__html==e.innerHTML)||(e.innerHTML=d.__html),_.__k=[]):(l&&(e.textContent=""),(y=="foreignObject"||u=="http://www.w3.org/1998/Math/MathML"&&q_.test(y))&&(u="http://www.w3.org/1999/xhtml"),m_(h,i,_,n,o,u,t,r,t?t[0]:n.__k&&N(n,0),c,f),t&&t.some(D)),c&&y!="textarea"||(s="value",y=="progress"&&k==null?e.removeAttribute(s):k==null||k===e[s]&&(y!="progress"||k)||$(e,s,k,p[s],u),s="checked",m!=null&&m!=e[s]&&$(e,s,m,p[s],u))}else p===b||c&&e.data==b||(e.data=b);return e}function Z(e,_,n,o){try{typeof e=="function"?_?_.__x=e(_)||1:o&&(o=o.__c||o.__e)&&(_=o.__x)&&(o.__x=null,typeof _=="function"?_():e(null)):e.current=_}catch(u){v.__e(u,n)}}function __(e,_,n){var o,u,t,r;if(v.unmount&&v.unmount(e),!(o=e.ref)||o.current&&o.current!=e.__e||Z(o,null,_,e),o=e.__c){if(o.componentWillUnmount)try{o.componentWillUnmount()}catch(c){v.__e(c,_)}o.__P=o.__n=null}if(o=e.__k)for(r=0;r<o.length;r++)o[r]&&__(o[r],_,typeof e.type!="function"||n&&!e.props.__P);n||((o=e.__c)&&(o=o.__z)&&(u=j(o,t=[]))&&(o==e.__e&&t.some(D),D(u),D(o)),D(e.__e)),e.__e=e.__c=e.__=null}function G_(e,_,n){return this.constructor(e,n)}function b_(e,_){var n,o,u,t;v.__&&v.__(e,_),_.nodeType==9&&(_=_.documentElement),o=(n=e&&32&e.__u)?null:_.__k,_.__k=A(E,{children:[e]}),u=[],t=[],Y(_,_.__k,o||q,q,_.namespaceURI,o?null:_.firstChild?X.call(_.childNodes):null,u,o?o.__e:_.firstChild,n,t),k_(u,_.__k,t),_.__k.props.children=null}v={__e:function(e,_,n,o){for(var u,t,r;_=_.__;)if((u=_.__c)&&(_=u.__v)&&!(1&u.__g)){u.__g|=4;try{if((r=(t=u.constructor)&&t.getDerivedStateFromError)&&u.setState(t.getDerivedStateFromError(e)),u.componentDidCatch&&(u.componentDidCatch(e,o||{}),r=1),r&&8&u.__g)return void(u.__g|=2)}catch(c){e=c}}throw I=0,e}},l_=0,j_=function(e){return e!=null&&e.constructor===F},R.prototype.setState=function(e,_){var n=this.__s;n&&n!=this.state||(n=this.__s=U({},this.state)),typeof e=="function"&&(e=e(U({},n),this.props)),e&&(U(n,e),this.__v&&(_&&this.__k.push(_),s_(this)))},R.prototype.forceUpdate=function(e){this.__v&&(this.__g|=4,e&&this.__h.push(e),s_(this))},R.prototype.render=E,H=[],I=0,a_=function(e,_){return e.__v.__b-_.__v.__b},L=Symbol(),p_=/(PointerCapture)$|Capture$/i,Q=0,K={},I_=0;var M_,x,w_,e_=Object.is,B=0,D_=[],V=[],w=v,x_=w.__r,C_=w.diffed,P_=w.__c,S_=w.unmount;function z(e){var _=M_++;w.__h&&w.__h(x,_,B||e),B=0;var n=x.__H||(x.__H={__:[],__h:[]});return n.__[_]||(n.__[_]={})}function U_(e){return B=1,J_(W_,e)}function J_(e,_,n){var o,u=z(2);return u.t=e,u.__c||(u.__=[n?n(_):W_(void 0,_),function(t){var r=(u.__N||u.__)[0],c=u.t(r,t);e_(r,c)||(u.__N=[c,u.__[1]],u.__c.setState({}))}],u.__c=x,x.__f||(x.__f=!0,x.shouldComponentUpdate=(o=x.shouldComponentUpdate,function(t,r,c){var f=this.__H;if(!f)return!0;var h=!1,s=this.props!=t;if(f.__.some(function(l){l.__N&&(h=!0,e_(l.__[0],l.__N[0])||(s=!0))}),o){var d=o.call(this,t,r,c);return h?d||s:d}return!h||s}))),u.__}function N_(e,_){var n=z(3);!w.__s&&o_(n.__H,_)&&(n.__P=!0,n.__=e,n.u=_,x.__H.__h.push(n))}function E_(e,_){var n=z(4);!w.__s&&o_(n.__H,_)&&(n.__P=!1,n.__=e,n.u=_,x.__h.push(n))}function A_(e){return B=5,t_(function(){return{current:e}},[])}function t_(e,_){var n=z(7);return o_(n.__H,_)&&(n.__=e(),n.__H=_),n.__}function F_(e){for(var _,n=[],o=function(){try{W(_)}catch(u){e?w.__e(u,{__:(_=_.__P)&&_.__v}):(_.__c=function(){throw u},n.push(_))}};_=V.shift();)o();V=n}function K_(){var e;do for(F_(1);e=D_.shift();){var _=e.__H;if(e.__P&&_)try{_.__h.some(W),_.__h.some(n_),_.__h=[]}catch(n){_.__h=[],w.__e(n,e.__v)}}while(V.length)}w.__k=F_,w.__r=function(e){x_&&x_(e);var _=e.__c,n=_.__H;n&&(x==_?_.__h=[]:(n.__h.some(W),n.__h.some(n_)),n.__h=[],n.__.some(function(o){o.__N&&(o.__=o.__N),o.u=o.__N=void 0})),x=_,M_=0},w.diffed=function(e){C_&&C_(e);var _=e.__c;_&&_.__H&&(_.__H.__h.length&&T_(D_.push(_)),_.__H.__.some(function(n){n.u&&(n.__H=n.u)})),x=null},w.__c=function(e,_){_.some(function(n){try{n.__h.some(W),n.__h=n.__h.filter(function(o){return!o.__||n_(o)})}catch(o){n.__h=[function(){throw o}]}}),P_&&P_(e,_)},w.unmount=function(e){S_&&S_(e);var _,n,o=e.__c;o&&o.__H&&(o.__H.__.some(function(u){try{if(u.__P&&u.__c){if(n===void 0){for(n=e.__;n&&(!n.__c||!n.__c.__P);)n=n.__;n=n&&n.__c}u.__P=n,T_(V.push(u))}else W(u)}catch(t){_=t}}),o.__H=void 0,_&&w.__e(_,o.__v))};var H_=typeof requestAnimationFrame=="function";function Q_(e){var _=function(){clearTimeout(n),H_&&cancelAnimationFrame(o),setTimeout(e)},n=setTimeout(_,35),o=H_&&requestAnimationFrame(_)}function T_(e){e!=1&&w_==w.requestAnimationFrame||((w_=w.requestAnimationFrame)||Q_)(K_)}function W(e){var _=e.__c;typeof _=="function"&&(e.__c=void 0,_())}function n_(e){e.__c=e.__()}function o_(e,_){return!e||e.length!=_.length||_.some(function(n,o){return!e_(n,e[o])})}function W_(e,_){return typeof _=="function"?_(e):_}var L_=function(e,_,n,o){var u;_[0]=0;for(var t=1;t<_.length;t++){var r=_[t++],c=_[t]?(_[0]|=r?1:2,n[_[t++]]):_[++t];r===3?o[0]=c:r===4?o[1]=Object.assign(o[1]||{},c):r===5?(o[1]=o[1]||{})[_[++t]]=c:r===6?o[1][_[++t]]+=c+"":r?(u=e.apply(c,L_(e,c,n,["",null])),o.push(u),c[0]?_[0]|=2:(_[t-2]=0,_[t]=u)):o.push(c)}return o},$_=new Map;function R_(e){var _=$_.get(this);return _||(_=new Map,$_.set(this,_)),(_=L_(this,_.get(e)||(_.set(e,_=(function(n){for(var o,u,t=1,r="",c="",f=[0],h=function(l){t===1&&(l||(r=r.replace(/^\s*\n\s*|\s*\n\s*$/g,"")))?f.push(0,l,r):t===3&&(l||r)?(f.push(3,l,r),t=2):t===2&&r==="..."&&l?f.push(4,l,0):t===2&&r&&!l?f.push(5,0,!0,r):t>=5&&((r||!l&&t===5)&&(f.push(t,0,r,u),t=6),l&&(f.push(t,l,0,u),t=6)),r=""},s=0;s<n.length;s++){s&&(t===1&&h(),h(s));for(var d=0;d<n[s].length;d++)o=n[s][d],t===1?o==="<"?(h(),f=[f],t=3):r+=o:t===4?r==="--"&&o===">"?(t=1,r=""):r=o+r[0]:c?o===c?c="":r+=o:o==='"'||o==="'"?c=o:o===">"?(h(),t=1):t&&(o==="="?(t=5,u=r,r=""):o==="/"&&(t<5||n[s][d+1]===">")?(h(),t===3&&(f=f[0]),t=f,(f=f[0]).push(2,0,t),t=0):o===" "||o==="	"||o===`
+`||o==="\r"?(h(),t=2):r+=o),t===3&&r==="!--"&&(t=4,f=f[0])}return h(),f})(e)),_),arguments,[])).length>1?_:_[0]}Object.assign(window,{html:R_.bind(d_),render:b_,Fragment:E,useState:U_,useEffect:N_,useRef:A_,useMemo:t_,useLayoutEffect:E_});})();
+</script>
+<script>
+/* Icons: Lucide (lucide.dev), ISC License, Copyright (c) Lucide Icons and Contributors */
+const ICONS = {
+ "search": "<path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/>",
+ "bell": "<path d=\"M10.268 21a2 2 0 0 0 3.464 0\"/><path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\"/>",
+ "circle-user-round": "<path d=\"M17.925 20.056a6 6 0 0 0-11.851.001\"/><circle cx=\"12\" cy=\"11\" r=\"4\"/><circle cx=\"12\" cy=\"12\" r=\"10\"/>",
+ "map": "<path d=\"M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z\"/><path d=\"M15 5.764v15\"/><path d=\"M9 3.236v15\"/>",
+ "history": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M12 7v5l4 2\"/>",
+ "calendar-clock": "<path d=\"M16 2v3\"/><path d=\"M17 15.5v1.7l1 .625\"/><path d=\"M21 8.936V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.935\"/><path d=\"M3 9h9.873\"/><path d=\"M8 2v3\"/><circle cx=\"17\" cy=\"17\" r=\"5\"/>",
+ "info": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 16v-4\"/><path d=\"M12 8h.01\"/>",
+ "check": "<path d=\"M20 6 9 17l-5-5\"/>",
+ "x": "<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>",
+ "chevron-right": "<path d=\"m9 18 6-6-6-6\"/>",
+ "chevron-left": "<path d=\"m15 18-6-6 6-6\"/>",
+ "arrow-right": "<path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/>",
+ "truck": "<path d=\"M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2\"/><path d=\"M15 18H9\"/><path d=\"M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/>",
+ "car": "<path d=\"M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2\"/><circle cx=\"7\" cy=\"17\" r=\"2\"/><path d=\"M9 17h6\"/><circle cx=\"17\" cy=\"17\" r=\"2\"/>",
+ "motorbike": "<path d=\"m18 14-1-3\"/><path d=\"m3 9 6 2a2 2 0 0 1 2-2h2a2 2 0 0 1 1.99 1.81\"/><path d=\"M8 17h3a1 1 0 0 0 1-1 6 6 0 0 1 6-6 1 1 0 0 0 1-1v-.75A5 5 0 0 0 17 5\"/><circle cx=\"19\" cy=\"17\" r=\"3\"/><circle cx=\"5\" cy=\"17\" r=\"3\"/>",
+ "star": "<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z\"/>",
+ "flag": "<path d=\"M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528\"/>",
+ "door-open": "<path d=\"M10 21H2\"/><path d=\"M10 3H7a2 2 0 0 0-2 2v16\"/><path d=\"M14 12h.01\"/><path d=\"M19 21V5a2 2 0 0 0-1.675-1.974l-6.163-1.013A1 1 0 0 0 10 3v18a1 1 0 0 0 1.124.992z\"/><path d=\"M22 21h-3\"/>",
+ "users": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><path d=\"M16 3.128a4 4 0 0 1 0 7.744\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/>",
+ "user-plus": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><line x1=\"19\" x2=\"19\" y1=\"8\" y2=\"14\"/><line x1=\"22\" x2=\"16\" y1=\"11\" y2=\"11\"/>",
+ "lock": "<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>",
+ "log-out": "<path d=\"m16 17 5-5-5-5\"/><path d=\"M21 12H9\"/><path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\"/>",
+ "repeat": "<path d=\"m17 2 4 4-4 4\"/><path d=\"M3 11v-1a4 4 0 0 1 4-4h14\"/><path d=\"m7 22-4-4 4-4\"/><path d=\"M21 13v1a4 4 0 0 1-4 4H3\"/>",
+ "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/><path d=\"m15 5 4 4\"/>",
+ "upload": "<path d=\"M12 3v12\"/><path d=\"m17 8-5-5-5 5\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/>",
+ "download": "<path d=\"M12 15V3\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/>",
+ "trash-2": "<path d=\"M10 11v6\"/><path d=\"M14 11v6\"/><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\"/><path d=\"M3 6h18\"/><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"/>",
+ "triangle-alert": "<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/><path d=\"M12 9v4\"/><path d=\"M12 17h.01\"/>",
+ "coffee": "<path d=\"M10 2v2\"/><path d=\"M14 2v2\"/><path d=\"M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1\"/><path d=\"M6 2v2\"/>",
+ "shield-check": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12 2 2 4-4\"/>",
+ "clock": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6l4 2\"/>",
+ "map-pin": "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/>",
+ "sticky-note": "<path d=\"M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z\"/><path d=\"M15 3v5a1 1 0 0 0 1 1h5\"/>",
+ "plus": "<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>",
+ "minus": "<path d=\"M5 12h14\"/>",
+ "circle-check": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m16 9-5.5 5.5L8 12\"/>",
+ "settings": "<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>",
+ "file-text": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M10 9H8\"/><path d=\"M16 13H8\"/><path d=\"M16 17H8\"/>",
+ "chart-column": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/><path d=\"M18 17V9\"/><path d=\"M13 17V5\"/><path d=\"M8 17v-3\"/>",
+ "megaphone": "<path d=\"M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z\"/><path d=\"M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14\"/><path d=\"M8 6v8\"/>",
+ "briefcase": "<path d=\"M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16\"/><rect width=\"20\" height=\"14\" x=\"2\" y=\"6\" rx=\"2\"/>",
+ "headset": "<path d=\"M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm0 0a9 9 0 1 1 18 0m0 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2z\"/><path d=\"M21 16v2a4 4 0 0 1-4 4h-5\"/>",
+ "hand": "<path d=\"M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2\"/><path d=\"M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2\"/><path d=\"M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8\"/><path d=\"M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15\"/>",
+ "life-buoy": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m4.93 4.93 4.24 4.24\"/><path d=\"m14.83 9.17 4.24-4.24\"/><path d=\"m14.83 14.83 4.24 4.24\"/><path d=\"m9.17 14.83-4.24 4.24\"/><circle cx=\"12\" cy=\"12\" r=\"4\"/>",
+ "crown": "<path d=\"M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z\"/><path d=\"M5 21h14\"/>",
+ "smartphone": "<rect x=\"6\" y=\"2\" width=\"12\" height=\"20\" rx=\"2\" ry=\"2\"/><path d=\"M12 18h.01\"/>",
+ "layout-dashboard": "<rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\"/>",
+ "presentation": "<path d=\"M2 3h20\"/><path d=\"M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3\"/><path d=\"m7 21 5-5 5 5\"/>",
+ "mic": "<path d=\"M12 19v3\"/><path d=\"M19 10v2a7 7 0 0 1-14 0v-2\"/><rect x=\"9\" y=\"2\" width=\"6\" height=\"13\" rx=\"3\"/>",
+ "footprints": "<path d=\"M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0\"/><path d=\"M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0\"/><path d=\"M16 17h4\"/><path d=\"M4 13h4\"/>",
+ "rotate-ccw": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/>",
+ "eye": "<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>",
+ "list": "<path d=\"M3 5h.01\"/><path d=\"M3 12h.01\"/><path d=\"M3 19h.01\"/><path d=\"M8 5h13\"/><path d=\"M8 12h13\"/><path d=\"M8 19h13\"/>",
+ "undo-2": "<path d=\"M9 14 4 9l5-5\"/><path d=\"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11\"/>",
+ "calendar-days": "<path d=\"M8 2v3\"/><path d=\"M16 2v3\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"M8 13h.01\"/><path d=\"M12 13h.01\"/><path d=\"M16 13h.01\"/><path d=\"M8 17h.01\"/><path d=\"M12 17h.01\"/><path d=\"M16 17h.01\"/>",
+ "zoom-out": "<circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/>"
+};
+
+/* ============================================================
+   THE STALL: stations and floor plan
+   All positions are metres, taken from BMGE_2027_Stall_3D.html
+   (27 x 19 m, x runs left to right, y runs top to bottom).
+   area: 'tech' = Research Room, 'public' = exhibition floor
+   ============================================================ */
+const STATIONS = [
+  { id: 's1',  code: '1',  area: 'tech', name: 'Gaming on wheels + Frictionless payment', short: 'Gaming on wheels', x: 13.64, y: 16.63, w: .8,  h: 2.4 },
+  { id: 's2',  code: '2',  area: 'tech', name: 'Micrologics', short: 'Micrologics', x: 15.36, y: 18.39, w: 1.25, h: .61 },
+  { id: 's3',  code: '3',  area: 'tech', name: 'pHUD', short: 'pHUD', x: 17.81, y: 15.3, w: .9, h: 1.5 },
+  { id: 's4',  code: '4',  area: 'tech', name: 'Core computer for future mobility', short: 'Core computer', x: 18.39, y: 18.3, w: 2.4, h: .8 },
+  { id: 's5',  code: '5',  area: 'tech', name: 'Entry / mid trip + Scalable ADAS', short: 'Scalable ADAS', x: 24.52, y: 13.62, w: .7, h: 1.65 },
+  { id: 's6',  code: '6',  area: 'tech', name: 'AI-powered cockpit', short: 'AI-powered cockpit', x: 23.1, y: 16.93, w: 3.4, h: 3.4 },
+  { id: 's7',  code: '7',  area: 'tech', name: 'HPC cockpit', short: 'HPC cockpit', x: 24.52, y: 10.58, w: .7, h: 3.05 },
+  { id: 's8',  code: '8',  area: 'tech', name: 'SDV use case demo station', short: 'SDV use cases', x: 25.6, y: 8.66, w: .87, h: .56, px: 25.15, py: 8.52 },
+  { id: 's9',  code: '9',  area: 'tech', name: 'ADAS CV, perception and driving', short: 'ADAS CV driving', x: 26.4, y: 7.77, w: .56, h: .87, py: 7.6 },
+  { id: 's10', code: '10', area: 'tech', name: 'ADAS CV, perception and manoeuvring', short: 'ADAS CV manoeuvring', x: 26.4, y: 6.39, w: .56, h: .87, py: 6.25 },
+  { id: 's11', code: '11', area: 'tech', name: 'Advanced VMM', short: 'Advanced VMM', x: 26.45, y: 5.02, w: .46, h: .92, py: 4.9 },
+  { id: 's12', code: '12', area: 'tech', name: 'V2X demonstration', short: 'V2X', x: 25.4, y: 3.75, w: 1.2, h: .9 },
+  { id: 's13', code: '13', area: 'tech', name: 'Accident research', short: 'Accident research', x: 23.94, y: 3.55, w: .92, h: .46, py: 3.75 },
+  { id: 's14', code: '14', area: 'tech', name: '3/X-in-1, CCON Gen5 and DINV', short: '3/X-in-1, CCON, DINV', x: 22.92, y: 6.48, w: 1.65, h: .8 },
+  { id: 's15', code: '15', area: 'tech', name: 'Suspension control', short: 'Suspension control', x: 22.42, y: 3.76, w: .92, h: .92 },
+  { id: 's16', code: '16', area: 'tech', name: 'Semiconductors and sensors', short: 'Semiconductors', x: 20.59, y: 3.75, w: 1.65, h: .9 },
+  { id: 's17', code: '17', area: 'tech', name: 'BEG', short: 'BEG', x: 19.55, y: 5.81, w: .46, h: .92, px: 19.75 },
+  { id: 's18', code: '18', area: 'tech', name: 'Virtualization (Samarth Bharat)', short: 'Virtualization', x: 19.55, y: 7.8, w: .46, h: .92, px: 19.75 },
+  { id: 's19', code: '19', area: 'tech', name: 'X domain and gateway, 2WP', short: 'X domain, 2WP', x: 19.67, y: 10.6, w: .7, h: 2.4 },
+  { id: 'trk', code: 'T',  icon: 'truck', area: 'public', name: 'Concept truck', short: 'Truck', x: 3, y: 10.01, w: 2.3, h: 7.1, car: 'truck', rot: 0 },
+  { id: 'car', code: 'C',  icon: 'car', area: 'public', name: 'Concept car', short: 'Car', x: 10.59, y: 4.77, w: 5.4, h: 2.4, car: 'car', rot: 42 },
+  { id: 'bik', code: 'B',  icon: 'motorbike', area: 'public', name: 'Motorcycle', short: 'Motorcycle', x: 17.0, y: 4.81, w: 2.5, h: 1.15, car: 'bike', rot: 43 },
+  { id: 'et1', code: 'E1', area: 'public', name: 'ETAS, SCORE demo', short: 'ETAS SCORE', x: 20.67, y: 2.62, w: .9, h: .75, px: 20.45, py: 2.25 },
+  { id: 'et2', code: 'E2', area: 'public', name: 'ETAS, Cyber security solutions', short: 'ETAS Security', x: 22.95, y: 2.62, w: .75, h: .75, py: 2.25 },
+  { id: 'et3', code: 'E3', area: 'public', name: 'ETAS, AI based measurement', short: 'ETAS AI', x: 25.32, y: 2.62, w: 1.8, h: .75, px: 25.45, py: 2.25 },
+  { id: 'mps', code: 'M',  area: 'public', name: 'MPS', short: 'MPS', x: 3.04, y: 16.27, w: 3, h: 1.5 }
+];
+const ST = Object.fromEntries(STATIONS.map(s => [s.id, s]));
+const AREA = { tech: 'Research Room', public: 'Public Area' };
+
+const PLAN = {
+  W: 27, H: 19,
+  walls: [[5.98,9,.53,.23],[7.38,9,11.88,.23],[5.98,9,.24,9.99],[5.98,18.76,21.02,.23],[19.02,3.02,.24,5.98],[19.02,3.02,7.97,.22],[26.77,3.24,.22,14.61],[26.77,18.7,.22,.29],[24.93,9,1.84,.23],[24.93,9.23,.26,9.53],[25.67,12.8,1.1,.1],[25.67,12.9,.1,4.84],[12.9,9.23,.22,1.77],[12.9,11.87,.22,.62],[12.9,14.48,.22,4.28],[13.12,11.88,6.14,.12],[19.14,9.23,.12,2.65],[5.98,15.02,2.01,.18],[8.8,15.02,.38,.18],[9.99,15.02,2.91,.18],[8.91,15.2,.16,3.56]],
+  research: 'M13.12 12H19.26V3.24H26.77V9H24.93V18.76H13.12Z',
+  rooms: [
+    { id: 'lounge', name: 'Lounge',     x: 6.22, y: 9.23, w: 6.68, h: 5.79, lx: 9.6, ly: 13.2 },
+    { id: 'mr1',    name: 'Room 1',  x: 6.22, y: 15.2, w: 2.69, h: 3.56, lx: 7.56, ly: 17.1 },
+    { id: 'mr2',    name: 'Room 2',  x: 9.07, y: 15.2, w: 3.8,  h: 3.56, lx: 10.97, ly: 17.1 },
+    { id: 'media',  name: 'Media Room', x: 13.12, y: 9.23, w: 6.02, h: 2.65, lx: 16.1, ly: 10.7 }
+  ],
+  reception: 'M8.01 7.1H10.68V8.48H10.23V7.55H8.01Z',
+  stair: [8.08, 9.23, 4.82, 1.78],
+  extras: [ [16.42, 14.08, .7, 2.4], [17.17, 14.08, .13, 2.37], [20.01, 17.11, .9, 1.65], [21.51, 6.94, 2.79, .14] ]
+};
+const ZONES = {
+  public: { x: -.6, y: -.4, w: 28.2, h: 20, name: 'Public Area' },
+  tech:   { x: 12.5, y: 2.4, w: 15.1, h: 17.2, name: 'Research Room' }
+};
+const ROOMS = [
+  { id: 'mr1', name: 'Meeting Room 1', short: 'Room 1', seats: 4, core: false },
+  { id: 'mr2', name: 'Meeting Room 2', short: 'Room 2', seats: 6, core: false },
+  { id: 'media', name: 'Media Room', short: 'Media Room', seats: 6, core: true }
+];
+const ROOM = Object.fromEntries(ROOMS.map(r => [r.id, r]));
+const QUESTIONS = [
+  { id: 'interest', q: 'How interested was the customer in this exhibit?', short: 'Interest', lo: 'Not at all', hi: 'Very' },
+  { id: 'fit',      q: 'How well does it fit what they need?',              short: 'Fit', lo: 'Poor fit', hi: 'Perfect fit' },
+  { id: 'demo',     q: 'How well did the demo go?',                          short: 'Demo', lo: 'Poorly', hi: 'Very well' },
+  { id: 'next',     q: 'How likely are they to want a follow-up?',           short: 'Follow-up', lo: 'Unlikely', hi: 'Certain' }
+];
+
+/* ============================================================
+   DATA LAYER
+   One small API, two back ends:
+   - demo: everything stays in this browser (sample data)
+   - live: Firebase Firestore, when config.js holds your keys
+   ============================================================ */
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem('stall.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('stall.' + k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem('stall.' + k); } catch (e) {} }
+};
+const uid = p => (p || '') + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const cleanId = s => String(s || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+
+/* ---------- clock: in demo mode it runs from 11:40 on day 1 ---------- */
+let clockOffset = 0;
+const now = () => Date.now() + clockOffset;
+const pad = n => String(n).padStart(2, '0');
+const dayKey = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const today = () => dayKey(now());
+const dayDate = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const fmtDay = (k, o) => dayDate(k).toLocaleDateString('en-IN', o || { weekday: 'short', day: 'numeric', month: 'short' });
+const fmtTime = t => { const d = new Date(t); return fmtMin(d.getHours() * 60 + d.getMinutes()); };
+const fmtMin = m => `${Math.floor(m / 60) % 12 || 12}:${pad(m % 60)} ${m >= 720 ? 'pm' : 'am'}`;
+const minsNow = () => { const d = new Date(now()); return d.getHours() * 60 + d.getMinutes(); };
+const fmtDur = ms => { const m = Math.max(0, Math.round(ms / 60000)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + ' min' : ''}`.trim(); };
+
+/* ---------- live state the screens read ---------- */
+const DEFAULT_SETTINGS = { firstDay: '2027-02-04', lastDay: '2027-02-09', open: 10, close: 18, off: [], listOnly: false, pinSet: false };
+const COLLS = ['settings', 'info', 'duty', 'alerts', 'customers', 'sessions', 'salesNotes', 'sdpNotes', 'slots', 'dutyLog', 'leaders', 'roster'];
+const S = { mode: 'demo', me: null, online: true, ready: false };
+COLLS.forEach(c => { S[c] = []; });
+const subs = new Set();
+let queued = false;
+const emit = () => { if (!queued) { queued = true; Promise.resolve().then(() => { queued = false; subs.forEach(f => f()); }); } };
+const settings = () => ({ ...DEFAULT_SETTINGS, ...(S.settings.find(x => x.id === 'event') || {}) });
+const infoDoc = id => S.info.find(x => x.id === id) || {};
+
+/* ---------- who may see what. The same list is enforced in firestore.rules ---------- */
+const alertKey = me => !me ? null : me.role === 'core' ? 'core' : me.role === 'sales' ? 'sales' : me.role === 'leader' ? 'leader:' + me.ntid : me.group === 'reserve' ? 'reserve' : null;
+function scopesFor(me) {
+  const q = [['settings'], ['info'], ['duty']], k = alertKey(me);
+  if (k) q.push(['alerts', 'aud', 'array-contains', k]);
+  if (me.role === 'sales') q.push(['customers'], ['sessions', 'salesNtid', '==', me.ntid], ['salesNotes', 'salesNtid', '==', me.ntid], ['sdpNotes', 'salesNtid', '==', me.ntid], ['slots', 'kind', '==', 'room']);
+  if (me.role === 'sdp') (me.stations || []).slice(0, 5).forEach(s => q.push(['sessions', 'stationIds', 'array-contains', s], ['sdpNotes', 'stationId', '==', s]));
+  if (me.role === 'core') q.push(['customers'], ['sessions'], ['salesNotes'], ['sdpNotes'], ['slots'], ['dutyLog'], ['leaders'], ['roster']);
+  if (me.role === 'leader') q.push(['slots', 'leaderNtid', '==', me.ntid]);
+  return q;
+}
+const test = (d, f, op, v) => op === '==' ? d[f] === v : Array.isArray(d[f]) && d[f].includes(v);
+
+/* ---------- demo back end ---------- */
+function demoBackend() {
+  let db = LS.get('demo', null);
+  const save = () => LS.set('demo', db);
+  if (!db || db.v !== 5) { db = seed(); save(); }
+  clockOffset = db.clock;
+  let scope = [];
+  const refresh = () => {
+    COLLS.forEach(c => { S[c] = []; });
+    const seen = {};
+    scope.forEach(([c, f, op, v]) => Object.entries(db.c[c] || {}).forEach(([id, d]) => {
+      if ((f && !test(d, f, op, v)) || seen[c + id]) return;
+      seen[c + id] = 1; S[c].push({ ...d, id });
+    }));
+    emit();
+  };
+  const col = c => db.c[c] || (db.c[c] = {});
+  const done = () => { save(); refresh(); return Promise.resolve(); };
+  addEventListener('storage', e => { if (e.key === 'stall.demo' && e.newValue) { db = JSON.parse(e.newValue); clockOffset = db.clock; refresh(); } });
+  const setPath = (o, path, v) => { const k = path.split('.'); while (k.length > 1) { const a = k.shift(); o = o[a] = { ...(o[a] || {}) }; } if (v === undefined) delete o[k[0]]; else o[k[0]] = v; };
+  return {
+    mode: 'demo',
+    async start() { scope = [['settings'], ['info']]; refresh(); },
+    scope(me) { scope = me ? scopesFor(me) : [['settings'], ['info']]; refresh(); },
+    async login(me) {
+      if (me.role === 'sales') ['sessions', 'salesNotes', 'sdpNotes', 'slots', 'customers'].forEach(c => Object.values(col(c)).forEach(d => {
+        [['salesNtid', 'salesName'], ['byNtid', 'byName'], ['hostNtid', 'hostName']].forEach(([n, l]) => { if (d[n] === 'sal0') { d[n] = me.ntid; d[l] = me.name; } }); // one sample colleague becomes you
+      }));
+      if (me.role === 'leader' && !col('leaders')[me.ntid]) { // sample: become the first sample leader
+        const l = col('leaders').vmenon || Object.values(col('leaders'))[0];
+        if (l) { me.ntid = l.ntid; me.name = l.name; }
+      }
+      save(); return me;
+    },
+    async pin(p) { if (p !== db.pin) throw new Error('pin'); },
+    async setPin(p) { db.pin = p; save(); },
+    put(c, id, d) { col(c)[id] = d; return done(); },
+    patch(c, id, f) { const d = col(c)[id] = { ...(col(c)[id] || {}) }; Object.entries(f).forEach(([k, v]) => setPath(d, k, v)); return done(); },
+    del(c, id) { delete col(c)[id]; return done(); },
+    batch(ops) { ops.forEach(([c, id, d]) => { if (d === null) delete col(c)[id]; else col(c)[id] = d; }); return done(); },
+    async claim(docs) {
+      if (docs.some(([c, id]) => col(c)[id])) throw new Error('taken');
+      docs.forEach(([c, id, d]) => { col(c)[id] = d; }); return done();
+    },
+    async logout() {},
+    reset() { db = seed(); save(); clockOffset = db.clock; refresh(); },
+    peek: c => Object.entries(col(c)).map(([id, d]) => ({ ...d, id }))
+  };
+}
+
+/* ---------- Firebase back end ---------- */
+async function liveBackend(cfg) {
+  const V = '13.4.0', url = n => `https://www.gstatic.com/firebasejs/${V}/firebase-${n}.js`;
+  const [A, U, F] = await Promise.all(['app', 'auth', 'firestore'].map(n => import(url(n))));
+  const app = A.initializeApp(cfg.firebase);
+  const fs = F.initializeFirestore(app, { ignoreUndefinedProperties: true, localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) });
+  const auth = U.getAuth(app);
+  const ref = (c, id) => F.doc(fs, c, id);
+  let offs = [];
+  const fail = e => { console.error(e); if (e && e.code === 'permission-denied') say('You do not have access to do that.', 'bad'); else if (e) say('That did not save. Check your connection.', 'bad'); throw e; };
+  const listen = scope => {
+    offs.forEach(f => f()); offs = [];
+    const parts = {};
+    COLLS.forEach(c => { if (c !== 'settings' && !scope.some(q => q[0] === c)) S[c] = []; });
+    scope.forEach(([c, f, op, v], i) => {
+      const src = f ? F.query(F.collection(fs, c), F.where(f, op, v)) : F.collection(fs, c);
+      (parts[c] = parts[c] || {})[i] = [];
+      offs.push(F.onSnapshot(src, snap => {
+        parts[c][i] = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+        const m = new Map(); Object.values(parts[c]).flat().forEach(d => m.set(d.id, d));
+        S[c] = [...m.values()]; emit();
+      }, e => console.error('listen ' + c, e)));
+    });
+  };
+  return {
+    mode: 'live',
+    async start() {
+      await auth.authStateReady();
+      if (!auth.currentUser) await U.signInAnonymously(auth);
+      listen([['settings']]);
+    },
+    scope(me) { listen(me ? scopesFor(me) : [['settings']]); },
+    async login(me) {
+      await F.setDoc(ref('users', auth.currentUser.uid), { name: me.name, ntid: me.ntid, role: me.role, group: me.group || null, stations: me.stations || [], key: alertKey(me), token: LS.get('token', null), at: Date.now() });
+      return me;
+    },
+    async pin(p) { await F.setDoc(ref('coreKeys', auth.currentUser.uid), { pin: p }); },
+    async setPin(p, first) {
+      const b = F.writeBatch(fs);
+      b.set(ref('secrets', 'core'), { pin: p });
+      if (first) { b.set(ref('coreKeys', auth.currentUser.uid), { pin: p }); b.set(ref('settings', 'event'), { ...DEFAULT_SETTINGS, pinSet: true }); }
+      await b.commit();
+    },
+    put: (c, id, d) => F.setDoc(ref(c, id), d).catch(fail),
+    patch: (c, id, f) => F.updateDoc(ref(c, id), Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v === undefined ? F.deleteField() : v]))).catch(fail),
+    del: (c, id) => F.deleteDoc(ref(c, id)).catch(fail),
+    async batch(ops) {
+      for (let i = 0; i < ops.length; i += 400) {
+        const b = F.writeBatch(fs);
+        ops.slice(i, i + 400).forEach(([c, id, d]) => d === null ? b.delete(ref(c, id)) : b.set(ref(c, id), d));
+        await b.commit().catch(fail);
+      }
+    },
+    async claim(docs) {
+      if (!navigator.onLine) throw new Error('offline');
+      await F.runTransaction(fs, async tx => {
+        const got = await Promise.all(docs.map(([c, id]) => tx.get(ref(c, id))));
+        if (got.some(g => g.exists())) throw new Error('taken');
+        docs.forEach(([c, id, d]) => tx.set(ref(c, id), d));
+      });
+    },
+    async push() {
+      const M = await import(url('messaging'));
+      if (!await M.isSupported()) throw new Error('unsupported');
+      const reg = await navigator.serviceWorker.ready;
+      const token = await M.getToken(M.getMessaging(app), { vapidKey: cfg.vapidKey, serviceWorkerRegistration: reg });
+      if (!token) throw new Error('denied');
+      LS.set('token', token);
+      await F.updateDoc(ref('users', auth.currentUser.uid), { token });
+    },
+    async logout() { const u = auth.currentUser.uid; fire(F.deleteDoc(ref('users', u))); fire(F.deleteDoc(ref('coreKeys', u))); LS.del('token'); },
+    peek: () => []
+  };
+}
+
+let B = null; // the active back end
+const fire = p => { Promise.resolve(p).catch(() => {}); };
+
+/* ============================================================
+   READING: small helpers over the live state
+   ============================================================ */
+const isOff = id => settings().off.includes(id);
+const dutyAt = id => S.duty.filter(d => d.day === today() && d.stationId === id);
+const onAt = id => dutyAt(id).filter(d => d.status === 'on');
+const myDuty = () => S.duty.find(d => S.me && d.id === S.me.ntid && d.day === today());
+const status = id => isOff(id) ? 'none' : onAt(id).length ? 'ok' : 'bad';
+const needsCover = () => STATIONS.filter(s => !isOff(s.id)).map(s => {
+  const all = dutyAt(s.id), on = all.filter(d => d.status === 'on').length, out = all.filter(d => d.status === 'break');
+  return { s, on, out, coming: all.filter(d => d.status === 'coming'), since: out.length ? Math.max(...out.map(o => o.since)) : 0 };
+}).filter(x => x.on === 0 || (x.on < 2 && x.out.length)).sort((a, b) => a.on - b.on || b.since - a.since);
+const eventDays = () => { const s = settings(), out = []; for (let d = dayDate(s.firstDay); dayKey(d) <= s.lastDay && out.length < 15; d.setDate(d.getDate() + 1)) out.push(dayKey(d)); return out; };
+const dayList = () => { const e = eventDays(), t = today(); return e.includes(t) ? e : [t, ...e].sort(); };
+const dayName = k => { const i = eventDays().indexOf(k); return i < 0 ? 'Test day' : 'Day ' + (i + 1); };
+
+const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+const visitAvg = v => avg(Object.values((v && v.r) || {}));
+const sessScore = s => avg(Object.values(s.visits || {}).flatMap(v => [v.r && v.r.interest, v.r && v.r.next].filter(Boolean)));
+const heat = x => x == null ? null : x >= 4 ? 'Hot' : x >= 3 ? 'Warm' : 'Cool';
+const visitList = s => Object.entries(s.visits || {}).map(([id, v]) => ({ id, ...v })).sort((a, b) => a.at - b.at);
+const bookings = (kind, day) => {
+  const m = new Map();
+  S.slots.forEach(x => { if (x.kind === kind && (!day || x.day === day)) m.set(x.bid + x.res, x); });
+  return [...m.values()].sort((a, b) => a.day.localeCompare(b.day) || a.start - b.start);
+};
+
+/* ============================================================
+   DOING: every action in the app goes through one of these
+   ============================================================ */
+const raise = (type, stationId, text, aud, extra) => fire(B.put('alerts', uid('a'), { type, stationId: stationId || null, text, aud, at: now(), day: today(), byNtid: S.me.ntid, byName: S.me.name, push: true, ...extra }));
+const stName = id => ST[id].area === 'tech' ? `Station ${ST[id].code}, ${ST[id].short}` : ST[id].name;
+
+const act = {
+  /* customer sessions */
+  startSession(c) {
+    const id = uid('s');
+    fire(B.put('sessions', id, { customerId: c.id, customer: c.name, company: c.company || '', title: c.title || '', vip: !!c.vip, salesNtid: S.me.ntid, salesName: S.me.name, start: now(), end: null, day: today(), stationIds: [], visits: {} }));
+    return id;
+  },
+  addWalkIn(d) {
+    const id = uid('c'), c = { ...d, hostNtid: S.me.ntid, hostName: S.me.name, source: 'walkin', day: today(), at: now() };
+    fire(B.put('customers', id, c)); return { ...c, id };
+  },
+  visit(s, st) { if (!(s.visits || {})[st]) fire(B.patch('sessions', s.id, { ['visits.' + st]: { at: now(), r: {} }, stationIds: [...s.stationIds, st] })); },
+  unvisit(s, st) { fire(B.patch('sessions', s.id, { ['visits.' + st]: undefined, stationIds: s.stationIds.filter(x => x !== st) })); },
+  rate(s, st, q, n) { fire(B.patch('sessions', s.id, { [`visits.${st}.r.${q}`]: n })); },
+  endSession(s) { fire(B.patch('sessions', s.id, { end: now() })); },
+  dropSession(s) { fire(B.del('sessions', s.id)); },
+  salesNote(s, text) { fire(B.put('salesNotes', uid('n'), { sessionId: s.id, salesNtid: s.salesNtid, byNtid: S.me.ntid, byName: S.me.name, text, at: now() })); },
+  sdpNote(s, st, text) { fire(B.put('sdpNotes', uid('n'), { sessionId: s.id, stationId: st, salesNtid: s.salesNtid, byNtid: S.me.ntid, byName: S.me.name, text, at: now() })); },
+  delNote(c, n) { fire(B.del(c, n.id)); },
+
+  /* station duty */
+  pickStation(id) {
+    const me = S.me, stations = [id, ...(me.stations || []).filter(x => x !== id)].slice(0, 5);
+    updateMe({ stations });
+    if (B.mode === 'demo' && onAt(id).length > 1) B.del('duty', onAt(id).pop().id); // sample colleague makes room for you
+    fire(B.put('duty', me.ntid, { name: me.name, group: me.group, stationId: id, status: 'off', since: now(), day: today() }));
+  },
+  checkIn(id) {
+    const me = S.me, on = onAt(id).filter(d => d.id !== me.ntid);
+    if (on.length >= 2) { say('Two people are already here.', 'bad'); return false; }
+    const gap = on.length === 0 && dutyAt(id).some(d => d.status === 'break');
+    fire(B.put('duty', me.ntid, { name: me.name, group: me.group, stationId: id, status: 'on', since: now(), day: today() }));
+    fire(B.put('dutyLog', uid('d'), { kind: 'in', stationId: id, ntid: me.ntid, name: me.name, left: on.length + 1, at: now(), day: today() }));
+    if (gap) raise('manned', id, `${stName(id)} is manned again.`, ['core', 'sales', 'reserve'], { push: false });
+    return true;
+  },
+  checkOut(id) {
+    const me = S.me, left = onAt(id).filter(d => d.id !== me.ntid).length, cover = me.group === 'reserve';
+    fire(B.put('duty', me.ntid, { name: me.name, group: me.group, stationId: cover ? null : id, status: cover ? 'off' : 'break', since: now(), day: today() }));
+    fire(B.put('dutyLog', uid('d'), { kind: 'out', stationId: id, ntid: me.ntid, name: me.name, left, at: now(), day: today() }));
+    if (!left) raise('unmanned', id, `${stName(id)} is unmanned.`, ['core', 'sales', 'reserve']);
+    else if (left === 1) raise('break', id, `${me.name} has left ${stName(id)}. One person is still there.`, ['reserve']);
+    return left;
+  },
+  finishDay() { fire(B.put('duty', S.me.ntid, { name: S.me.name, group: S.me.group, stationId: null, status: 'off', since: now(), day: today() })); },
+  cover(id) {
+    const me = S.me;
+    updateMe({ stations: [id, ...(me.stations || []).filter(x => x !== id)].slice(0, 5) });
+    fire(B.put('duty', me.ntid, { name: me.name, group: me.group, stationId: id, status: 'coming', since: now(), day: today() }));
+  },
+  uncover() { this.finishDay(); },
+
+  /* rooms and leadership */
+  slotDocs(kind, res, b) {
+    const out = [];
+    for (let t = b.start; t < b.end; t += 30) out.push(['slots', `${res}_${b.day}_${t}`, { kind, res, t, ...b, byNtid: S.me.ntid, byName: S.me.name, at: now() }]);
+    return out;
+  },
+  async bookRoom(room, b) { await B.claim(this.slotDocs('room', room, { ...b, bid: uid('b') })); },
+  async blockLeaders(leaders, b, holdRoom) {
+    const bid = uid('b');
+    const docs = leaders.flatMap(l => this.slotDocs('leader', 'L-' + l.id, { ...b, bid, leaderNtid: l.id, leaderName: l.name, ack: null }));
+    if (holdRoom) docs.push(...this.slotDocs('room', holdRoom, { day: b.day, start: b.start, end: b.end, title: b.title, who: b.who, bid }));
+    await B.claim(docs);
+    leaders.forEach(l => raise('leader', null, `${b.type} with ${b.who}: ${fmtDay(b.day)}, ${fmtMin(b.start)} to ${fmtMin(b.end)}, ${b.place}.`, ['leader:' + l.id], { bid }));
+  },
+  async cancel(b, whole) {
+    const docs = S.slots.filter(x => x.bid === b.bid && (whole || x.res === b.res));
+    await B.batch(docs.map(x => ['slots', x.id, null]));
+    docs.filter(x => x.kind === 'leader' && x.t === x.start).forEach(x => raise('leader', null, `Cancelled: ${x.type} with ${x.who} on ${fmtDay(x.day)} at ${fmtMin(x.start)}.`, ['leader:' + x.leaderNtid], { bid: x.bid }));
+  },
+  ack(b) { S.slots.filter(x => x.bid === b.bid && x.res === b.res).forEach(x => fire(B.patch('slots', x.id, { ack: now() }))); },
+
+  /* core team set-up */
+  set(f) { fire(B.put('settings', 'event', { ...settings(), ...f, id: undefined })); },
+  info(id, d) { fire(B.put('info', id, d)); },
+  addLeader(l) { fire(B.put('leaders', cleanId(l.ntid), { ntid: cleanId(l.ntid), name: l.name, title: l.title })); },
+  delLeader(l) { fire(B.del('leaders', l.id)); },
+  importCustomers(rows) { return B.batch(rows.map(r => ['customers', uid('c'), { ...r, source: 'list', at: now() }])); },
+  importRoster(ids) { return B.batch(ids.map(i => ['roster', i, { at: Date.now() }])); },
+  delCustomer(c) { fire(B.del('customers', c.id)); }
+};
+
+function updateMe(f) {
+  S.me = { ...S.me, ...f }; LS.set('me', S.me);
+  if (B.mode === 'live') fire(B.login(S.me).then(() => B.scope(S.me)).catch(() => {})); else B.scope(S.me);
+}
+async function signIn(me) {
+  me = await B.login(me);
+  S.me = me; LS.set('me', me); LS.set('seen', now());
+  B.scope(me); emit();
+}
+async function signOut() {
+  const d = myDuty();
+  if (d && d.status === 'on') act.checkOut(d.stationId);
+  await B.logout(); LS.del('me'); S.me = null; B.scope(null); emit();
+}
+
+/* ============================================================
+   SAMPLE DATA. Every person and company here is made up.
+   ============================================================ */
+const SAMPLE_BASICS = [
+  { k: 'Event', v: 'Bharat Mobility Global Expo 2027' },
+  { k: 'Dates', v: '4 to 9 February 2027' },
+  { k: 'Venue', v: 'New Delhi. Add the venue, hall and stall number.' },
+  { k: 'Stall', v: '27 by 19 metres, ground floor and mezzanine' },
+  { k: 'How to reach', v: 'Add the gate, parking and shuttle details.' },
+  { k: 'Dress code', v: 'Add the dress code for stall duty.' },
+  { k: 'Help desk', v: 'Add a name and phone number for urgent help.' }
+];
+const SAMPLE_AGENDA = d => [
+  { t: '09:15', x: 'Team briefing', w: 'Lounge' },
+  { t: '10:00', x: 'Stall opens, first SDP shift starts', w: 'All stations' },
+  { t: '11:30', x: d === 0 ? 'Press walk-through' : 'Guided customer tour', w: 'Public Area, then Research Room' },
+  { t: '14:00', x: 'Second SDP shift starts', w: 'All stations' },
+  { t: '16:00', x: 'Guided customer tour', w: 'Research Room' },
+  { t: '18:00', x: 'Stall closes, short debrief', w: 'Lounge' }
+];
+const sampleScript = s => `Welcome: "Hello, welcome to our ${s.short} exhibit. Which vehicles do you work on?"\n\nShow: run the demo once, start to finish, in under three minutes.\n\nAsk: "Where would this fit in your next programme?"\n\nClose: thank them and point them to the next station.`;
+
+function seed() {
+  let r = 20270204;
+  const rnd = () => (r = r * 48271 % 2147483647) / 2147483647, pick = a => a[Math.floor(rnd() * a.length)];
+  const T0 = new Date(2027, 1, 4, 11, 40).getTime(), D = '2027-02-04', D2 = '2027-02-05', at = (h, m) => new Date(2027, 1, 4, h, m).getTime();
+  const c = { settings: {}, info: {}, duty: {}, dutyLog: {}, alerts: {}, customers: {}, sessions: {}, salesNotes: {}, sdpNotes: {}, slots: {}, leaders: {}, roster: {} };
+
+  c.settings.event = { ...DEFAULT_SETTINGS, pinSet: true };
+  c.info.basics = { items: SAMPLE_BASICS, sample: true };
+  c.info.agenda = { sample: true, days: Object.fromEntries([0, 1, 2, 3, 4, 5].map(i => [`2027-02-0${4 + i}`, SAMPLE_AGENDA(i)])) };
+  c.info.scripts = { sample: true, text: Object.fromEntries(STATIONS.map(s => [s.id, sampleScript(s)])) };
+
+  /* SDPs: two per station, six in reserve */
+  const first = ['Aarav', 'Meera', 'Rohan', 'Kavya', 'Imran', 'Sneha', 'Vikram', 'Anjali', 'Farhan', 'Divya', 'Karthik', 'Pooja', 'Nikhil', 'Lakshmi', 'Joseph', 'Tanvi', 'Suresh', 'Ritika', 'Manoj', 'Nisha', 'Arjun', 'Zoya', 'Deepak', 'Swati', 'Harish', 'Ishita'];
+  const last = ['Rao', 'Nair', 'Shah', 'Khan', 'Das', 'Pillai', 'Verma', 'Bose', 'Reddy', 'Joshi'];
+  let n = 0; const person = () => { const nm = `${first[n % first.length]} ${last[(n * 7 + Math.floor(n / 26)) % last.length]}`; n++; return { id: 'sdp' + n, nm }; };
+  STATIONS.forEach((s, i) => {
+    [0, 1].forEach(k => {
+      const p = person(), t = at(9, 48 + ((i * 3 + k * 5) % 20));
+      let st = 'on', since = t;
+      if (s.id === 's12' || (['s5', 's16', 'et2'].includes(s.id) && k === 1)) { st = 'break'; since = at(11, s.id === 's12' ? 28 + k * 4 : 25 + i % 9); }
+      c.duty[p.id] = { name: p.nm, group: s.area, stationId: s.id, status: st, since, day: D };
+      c.dutyLog['i' + p.id] = { kind: 'in', stationId: s.id, ntid: p.id, name: p.nm, left: k + 1, at: t, day: D };
+      if (st === 'break') c.dutyLog['o' + p.id] = { kind: 'out', stationId: s.id, ntid: p.id, name: p.nm, left: s.id === 's12' ? 1 - k : 1, at: since, day: D };
+    });
+  });
+  [['s9', 10, 42, 11, 1], ['s18', 11, 5, 11, 12]].forEach(([s, a, b, e, f], i) => {
+    c.dutyLog['g' + i] = { kind: 'out', stationId: s, ntid: 'x', name: 'Sample', left: 0, at: at(a, b), day: D };
+    c.dutyLog['h' + i] = { kind: 'in', stationId: s, ntid: 'x', name: 'Sample', left: 1, at: at(e, f), day: D };
+  });
+  for (let i = 0; i < 6; i++) { const p = person(); c.duty[p.id] = { name: p.nm, group: 'reserve', stationId: null, status: 'off', since: at(9, 50), day: D }; }
+
+  /* customers */
+  const co = ['Suryavahan Motors', 'Nilgiri Two Wheelers', 'Arohan Electric', 'Kaveri Tractors', 'Meghna Commercial Vehicles', 'Samudra Buses', 'Himgiri Off-Highway', 'Deccan Rickshaws', 'Sahyadri Auto', 'Vindhya Trucks'];
+  const people = [['Ashok Bhandari', 'Head of R&D', 0, 1], ['Priyanka Sethi', 'VP Purchasing', 0], ['Gautam Mehra', 'Chief Engineer', 1], ['Leena Thomas', 'Programme Manager', 1], ['Rajat Malhotra', 'CTO', 2, 1], ['Sunita Deshmukh', 'Head of Electronics', 2], ['Balwinder Gill', 'Director, Engineering', 3], ['Nandini Krishnan', 'Product Head', 3], ['Feroz Merchant', 'GM Sourcing', 4], ['Alka Trivedi', 'Head of Safety', 4], ['Dinesh Hegde', 'MD', 5, 1], ['Shalini Gupta', 'Head of Software', 5], ['Omkar Patil', 'Deputy GM, Powertrain', 6], ['Teresa Fernandes', 'Project Lead', 6], ['Yusuf Ansari', 'Founder', 7], ['Charu Bansal', 'Design Lead', 7], ['Prakash Rathod', 'Head of ADAS', 8], ['Vidya Subramanian', 'GM Strategy', 8], ['Ranjit Chauhan', 'Plant Head', 9], ['Mitali Sen', 'Head of Connected Vehicles', 9], ['Kunal Wadhwa', 'Senior Manager, E/E', 0], ['Asha Menon', 'Purchasing Manager', 2], ['Devendra Yadav', 'Service Head', 4], ['Rukmini Iyengar', 'Head of Innovation', 8]];
+  const hosts = [['sal0', 'Aditi Bhat'], ['sal1', 'Neha Kapoor'], ['sal2', 'Siddharth Roy'], ['sal3', 'Gayatri Menon']];
+  people.forEach(([name, title, k, vip], i) => { const h = hosts[i % 4]; c.customers['c' + i] = { name, title, company: co[k], vip: !!vip, hostNtid: h[0], hostName: h[1], day: i < 18 ? D : D2, source: 'list', at: T0 - 9e7 }; });
+
+  /* sessions */
+  const tech = STATIONS.filter(s => s.area === 'tech').map(s => s.id), pub = ['trk', 'car', 'bik', 'et1', 'et2', 'et3', 'mps'];
+  const good = ['s7', 's6', 's5', 's19', 'car'];
+  const sess = (i, cust, host, sh, sm, count, live) => {
+    const cu = c.customers['c' + cust], h = hosts[host], v = {}, ids = [];
+    let t = at(sh, sm);
+    const mix = a => a.map(x => [rnd(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
+    const route = [...mix(pub).slice(0, rnd() < .7 ? 1 : 2), ...mix(good.slice(0, 4)).slice(0, 2), ...mix(tech)].filter((x, k, a) => a.indexOf(x) === k).slice(0, count);
+    const base = 2.4 + rnd() * 2.2;
+    route.forEach(st => {
+      t += (3 + rnd() * 5) * 6e4; if (t > T0 - 6e4) return;
+      const q = () => Math.max(1, Math.min(5, Math.round(base + (good.includes(st) ? .7 : -.1) + (rnd() - .5) * 1.8)));
+      v[st] = { at: Math.round(t), r: { interest: q(), fit: q(), demo: Math.max(3, q()), next: q() } }; ids.push(st);
+    });
+    c.sessions['s' + i] = { customerId: 'c' + cust, customer: cu.name, company: cu.company, title: cu.title, vip: cu.vip, salesNtid: h[0], salesName: h[1], start: at(sh, sm), end: live ? null : Math.round(t + 3e5), day: D, stationIds: ids, visits: v };
+    return ids;
+  };
+  const S1 = sess(0, 0, 0, 10, 6, 7), S2 = sess(1, 4, 0, 10, 44, 5);
+  sess(2, 1, 1, 10, 12, 6); sess(3, 2, 2, 10, 20, 5); sess(4, 3, 3, 10, 15, 4); sess(5, 5, 1, 10, 48, 5); sess(6, 6, 2, 10, 52, 4);
+  sess(7, 9, 1, 10, 34, 6); sess(8, 10, 2, 10, 31, 6); sess(9, 7, 3, 10, 41, 4);
+  sess(10, 13, 1, 11, 16, 5, 1); sess(11, 14, 2, 11, 21, 4, 1); sess(12, 11, 3, 11, 24, 3, 1);
+  const note = (o, id, d) => { c[o][id] = d; };
+  note('salesNotes', 'n1', { sessionId: 's0', salesNtid: 'sal0', byNtid: 'sal0', byName: 'Aditi Bhat', text: 'Wants a cockpit demo for his software team in March. Send the slides this week.', at: at(11, 2) });
+  note('sdpNotes', 'm1', { sessionId: 's0', stationId: S1[S1.length - 1], salesNtid: 'sal0', byNtid: 'sdp5', byName: 'Imran Das', text: 'Asked twice about timelines. Took a photo of the demo screen.', at: at(10, 58) });
+  note('sdpNotes', 'm2', { sessionId: 's1', stationId: S2[0], salesNtid: 'sal0', byNtid: 'sdp9', byName: 'Farhan Shah', text: 'Interested in the two-wheeler version. Spoke mostly about cost.', at: at(10, 57) });
+
+  /* alerts */
+  c.alerts.a1 = { type: 'break', stationId: 's12', text: `Someone has left Station 12, V2X. One person is still there.`, aud: ['reserve'], at: at(11, 28), day: D, byNtid: 'x', byName: '' };
+  c.alerts.a2 = { type: 'unmanned', stationId: 's12', text: 'Station 12, V2X is unmanned.', aud: ['core', 'sales', 'reserve'], at: at(11, 32), day: D, byNtid: 'x', byName: '' };
+  c.alerts.a3 = { type: 'manned', stationId: 's18', text: 'Station 18, Virtualization is manned again.', aud: ['core', 'sales', 'reserve'], at: at(11, 12), day: D, byNtid: 'x', byName: '' };
+
+  /* leadership and rooms */
+  [['vmenon', 'Vasudha Menon', 'Business Head'], ['akulkarni', 'Arvind Kulkarni', 'Engineering Head'], ['riyer', 'Radhika Iyer', 'Sales Head']].forEach(([id, name, title]) => { c.leaders[id] = { ntid: id, name, title }; });
+  const slots = (kind, res, day, start, end, o) => { for (let t = start; t < end; t += 30) c.slots[`${res}_${day}_${t}`] = { kind, res, day, t, start, end, byNtid: 'core1', byName: 'Core team', at: at(9, 0), ...o }; };
+  const L = (id, day, a, b, type, who, place, bid, ack) => { const l = c.leaders[id]; slots('leader', 'L-' + id, day, a, b, { bid, type, who, title: type, place, note: '', leaderNtid: id, leaderName: l.name, ack: ack ? at(9, 30) : null }); };
+  L('vmenon', D, 720, 780, 'Media interaction', 'Auto magazine, interview', 'Media Room', 'k1', 1);
+  slots('room', 'media', D, 720, 780, { bid: 'k1', title: 'Media interaction', who: 'Auto magazine, interview' });
+  L('vmenon', D, 870, 900, 'Customer meeting', 'Ashok Bhandari, Suryavahan Motors', 'Stall floor', 'k2');
+  L('akulkarni', D, 750, 780, 'Customer meeting', 'Rajat Malhotra, Arohan Electric', 'Stall floor', 'k3');
+  L('riyer', D, 930, 990, 'Customer meeting', 'Dinesh Hegde, Samudra Buses', 'Meeting Room 2', 'k4', 1);
+  slots('room', 'mr2', D, 930, 990, { bid: 'k4', title: 'Customer meeting', who: 'Dinesh Hegde, Samudra Buses' });
+  L('vmenon', D2, 660, 720, 'Media interaction', 'Business daily, interview', 'Media Room', 'k5');
+  slots('room', 'media', D2, 660, 720, { bid: 'k5', title: 'Media interaction', who: 'Business daily, interview' });
+  slots('room', 'mr1', D, 690, 750, { bid: 'r1', title: 'Pricing discussion', who: 'Nilgiri Two Wheelers', byNtid: 'sal2', byName: 'Siddharth Roy' });
+  slots('room', 'mr1', D, 840, 900, { bid: 'r2', title: 'Project review', who: 'Arohan Electric', byNtid: 'sal0', byName: 'Aditi Bhat' });
+  slots('room', 'mr2', D, 780, 840, { bid: 'r3', title: 'Cockpit workshop', who: 'Samudra Buses', byNtid: 'sal1', byName: 'Neha Kapoor' });
+  return { v: 5, pin: '040227', clock: T0 - Date.now(), c };
+}
+
+/* ============================================================
+   SHARED PIECES: icons, sheets, swipe bar, stall map
+   ============================================================ */
+const UI = { tab: null, sheets: [], toast: null, banner: null, demo: false };
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cls = (...a) => a.filter(Boolean).join(' ');
+
+const Icon = ({ n, s = 20 }) => html`<svg class="ic" width=${s} height=${s} viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: ICONS[n] || '' }}></svg>`;
+
+function say(text, tone) {
+  UI.toast = { text, tone, id: Math.random() }; emit();
+  clearTimeout(say.t); say.t = setTimeout(() => { UI.toast = null; emit(); }, 2800);
+}
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+const openSheet = (view, o) => { UI.sheets.push({ view, id: uid(), from: document.activeElement, ...o }); emit(); };
+const closeSheet = () => { const s = UI.sheets.pop(); emit(); if (s && s.from && s.from.focus) setTimeout(() => { try { s.from.focus({ preventScroll: true }); } catch (e) {} }, 30); };
+const closeAll = () => { UI.sheets = []; emit(); };
+const goTab = t => { UI.tab = t; UI.sheets = []; emit(); scrollTo(0, 0); };
+
+function Sheet({ s, top }) {
+  const ref = useRef();
+  useEffect(() => {
+    const el = ref.current; el.focus({ preventScroll: true });
+    const key = e => {
+      if (!top) return;
+      if (e.key === 'Escape') closeSheet();
+      if (e.key === 'Tab') {
+        const f = [...el.querySelectorAll('button,input,select,textarea,a[href],[tabindex="0"]')].filter(x => !x.disabled && x.offsetParent);
+        if (!f.length) return;
+        if (e.shiftKey && (document.activeElement === f[0] || document.activeElement === el)) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+      }
+    };
+    addEventListener('keydown', key); return () => removeEventListener('keydown', key);
+  }, [top]);
+  return html`<div class="scrim" onClick=${e => e.target === e.currentTarget && closeSheet()}>
+    <section class=${cls('sheet', s.tall && 'tall')} role="dialog" aria-modal="true" aria-label=${s.label || 'Details'} tabindex="-1" ref=${ref}>
+      <button class="xbtn" aria-label="Close" onClick=${closeSheet}><${Icon} n="x" /></button>
+      <${s.view} ...${s.props || {}} />
+    </section></div>`;
+}
+
+const Btn = ({ icon, kind = 'main', children, ...p }) => html`<button type="button" class=${cls('btn', kind)} ...${p}>${icon && html`<${Icon} n=${icon} />`}<span>${children}</span></button>`;
+/* a button that asks for a second tap before it removes something */
+function Twice({ label, again, icon = 'trash-2', small, onClick }) {
+  const [ask, setAsk] = useState(false);
+  useEffect(() => { if (!ask) return; const t = setTimeout(() => setAsk(false), 4000); return () => clearTimeout(t); }, [ask]);
+  const go = () => { if (ask) { setAsk(false); onClick(); } else setAsk(true); };
+  return small ? html`<button type="button" class=${cls('icob', ask && 'ask')} aria-label=${ask ? `${label}, tap again to confirm` : label} onClick=${go}>${ask ? 'Sure?' : html`<${Icon} n=${icon} s=${18} />`}</button>`
+    : html`<${Btn} kind="danger wide" icon=${icon} onClick=${go}>${ask ? again : label}</${Btn}>`;
+}
+const Seg = ({ items, value, onChange, label }) => html`<div class="seg" role="group" aria-label=${label}>${items.map(([v, t, n]) => html`<button type="button" key=${v} class=${value === v && 'on'} aria-pressed=${value === v} onClick=${() => onChange(v)}>${t}${n != null && html`<i>${n}</i>`}</button>`)}</div>`;
+const Chips = ({ items, value, onChange, label, multi }) => html`<div class="chips" role="group" aria-label=${label}>${items.map(([v, t]) => {
+  const on = multi ? value.includes(v) : value === v;
+  return html`<button type="button" key=${v} class=${cls('chip', on && 'on')} aria-pressed=${on} onClick=${() => onChange(multi ? (on ? value.filter(x => x !== v) : [...value, v]) : v)}>${t}</button>`;
+})}</div>`;
+const Empty = ({ icon, title, children }) => html`<div class="empty"><${Tiles} small /><h3>${title}</h3><p>${children}</p></div>`;
+const Field = ({ label, hint, id, ...p }) => html`<label class="field" for=${id}><span>${label}</span><input id=${id} ...${p} />${hint && html`<small>${hint}</small>`}</label>`;
+const Plate = ({ id, size, tone }) => { const s = ST[id]; return html`<span class=${cls('plate', tone || 'ink', size)}>${s.icon ? html`<${Icon} n=${s.icon} s=${size === 'lg' ? 30 : 17} />` : s.code}</span>`; };
+const Heat = ({ v }) => { const h = heat(v); return h ? html`<span class=${cls('heat', h.toLowerCase())}>${h}<b>${v.toFixed(1)}</b></span>` : html`<span class="heat none">Not rated</span>`; };
+const DayPick = ({ value, onChange, days }) => html`<div class="days" role="group" aria-label="Day">${(days || dayList()).map(d => html`<button type="button" key=${d} class=${value === d && 'on'} aria-pressed=${value === d} onClick=${() => onChange(d)}><small>${d === today() ? 'Today' : dayName(d)}</small><b>${fmtDay(d, { weekday: 'short', day: 'numeric' })}</b></button>`)}</div>`;
+
+/* The hanging LED tiles from the stall, used as the app's own mark */
+const TILES = [
+  { x: 1, rows: ['....###', '#######', '.#####.', '.##.##.'], c: ['#8B3FF0', '#B06BFF', '#6420C4'] },
+  { x: 9.2, rows: ['#.#..', '####.', '#####', '.####', '..###'], c: ['#22B8B0', '#6BE3DA', '#0E8B8A'] }
+];
+const Tiles = ({ small }) => html`<svg class=${cls('tiles', small && 'small')} viewBox=${small ? '0 1.3 15 5.4' : '0 0 15 7.4'} aria-hidden="true">
+  ${!small && html`<path d="M0 .35H15M0 .75H15" stroke="#fff" stroke-opacity=".5" stroke-width=".07" /><path d=${Array.from({ length: 25 }, (_, i) => `M${i * .6} ${i % 2 ? .35 : .75}L${(i + 1) * .6} ${i % 2 ? .75 : .35}`).join('')} stroke="#fff" stroke-opacity=".3" stroke-width=".05" fill="none" />`}
+  ${TILES.map((t, k) => t.rows.map((row, y) => [...row].map((ch, x) => ch === '#' && html`
+    ${!small && (y === 0 || t.rows[y - 1][x] !== '#') && html`<line x1=${t.x + x + .5 - .05} x2=${t.x + x + .5 - .05} y1=".75" y2=${1.5 + y} stroke="#fff" stroke-opacity=".28" stroke-width=".03" />`}
+    <rect class="px" style=${`animation-delay:${((x * 3 + y * 5 + k * 4) % 11) * .35}s`} x=${t.x + x} y=${1.5 + y} width=".9" height=".9" rx=".1" fill=${t.c[(x * 2 + y * 3) % 3]} />`)))}</svg>`;
+
+const FloorGlow = () => html`<svg class="floor" viewBox="-.3 -.3 27.6 19.6" aria-hidden="true"><rect x="0" y="0" width="27" height="19" rx=".2" class="fl" /><path d=${PLAN.research} class="fr" />${PLAN.walls.map(([x, y, w, h]) => html`<rect x=${x} y=${y} width=${w} height=${h} class="fw" />`)}
+  ${STATIONS.map((s, i) => html`<rect key=${s.id} class="fs" style=${`animation-delay:${(i * 7 % 13) * .4}s`} x=${s.x - .55} y=${s.y - .55} width="1.1" height="1.1" rx=".25" />`)}</svg>`;
+
+/* ---------- swipe bar ---------- */
+function Swipe({ label, icon, tone, done }) {
+  const box = useRef(), [x, setX] = useState(0), [drag, setDrag] = useState(null), [nudge, setNudge] = useState(false);
+  const max = () => box.current.clientWidth - 64;
+  const finish = () => { setX(max()); buzz(30); setTimeout(() => { done(); setX(0); }, 160); };
+  return html`<div class=${cls('swipe', tone, drag && 'drag', nudge && 'nudge')} ref=${box}>
+    <div class="fill" style=${`width:${x + 68}px`}></div>
+    <span class="txt" style=${`opacity:${Math.max(0, 1 - x / 140)}`} aria-hidden="true">${label}</span>
+    <button type="button" class="knob" aria-label=${label} style=${`transform:translateX(${x}px)`}
+      onPointerDown=${e => { e.currentTarget.setPointerCapture(e.pointerId); setDrag({ x0: e.clientX - x, moved: 0 }); }}
+      onPointerMove=${e => { if (drag) { const v = Math.max(0, Math.min(max(), e.clientX - drag.x0)); drag.moved = Math.max(drag.moved, v); setX(v); } }}
+      onPointerUp=${() => { if (!drag) return; setDrag(null); if (x > max() * .72) finish(); else { if (drag.moved < 8) { setNudge(true); setTimeout(() => setNudge(false), 500); } setX(0); } }}
+      onPointerCancel=${() => { setDrag(null); setX(0); }}
+      onKeyDown=${e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); finish(); } }}
+      onClick=${e => { if (e.detail === 0 && !drag) finish(); }}><${Icon} n=${icon || 'arrow-right'} s=${26} /></button></div>`;
+}
+
+/* ---------- vehicles, drawn from above, nose pointing right ---------- */
+const VEH = {
+  car: html`<g transform="translate(10.59 4.77) rotate(222)"><rect x="-2.7" y="-1.2" width="5.4" height="2.4" rx=".9" class="plinth" /><path d="M-2.2-.75Q-2.4 0-2.2.75L-1.5.86H1.5Q2.35.75 2.4 0 2.35-.75 1.5-.86H-1.5Z" class="veh" /><path d="M-1.5-.62Q-1.7 0-1.5.62L-1 .55V-.55ZM.5-.6Q1 0 .5.6L1.05.68Q1.35 0 1.05-.68Z" class="glass" /></g>`,
+  bike: html`<g transform="translate(17 4.81) rotate(43)"><rect x="-1.25" y="-.58" width="2.5" height="1.16" rx=".35" class="plinth" /><path d="M-1-.09H-.4L-.2-.2H.3L.5-.12H1V.12H.5L.3.2H-.2L-.4.09H-1ZM.42-.42H.54V.42H.42Z" class="veh" /></g>`,
+  truck: html`<g transform="translate(3 10.01) rotate(-90)"><path d="M-3.5-1.15H1.6V1.15H-3.5ZM1.8-1.1H3Q3.5-1 3.5 0 3.5 1 3 1.1H1.8Z" class="veh" /><path d="M2.75-.85Q3.15 0 2.75.85L3.05.9Q3.35 0 3.05-.9Z" class="glass" /><path d="M-3.2-.8H1.3M-3.2 0H1.3M-3.2.8H1.3" class="ribs" /></g>`
+};
+
+/* ---------- the stall map ---------- */
+function StallMap({ zone, onZone, onPick, visited, sel, cover }) {
+  const box = useRef(), [w, setW] = useState(0), [vb, setVb] = useState(ZONES[zone]), cur = useRef(ZONES[zone]);
+  useLayoutEffect(() => { const el = box.current, f = () => setW(el.clientWidth); f(); const ro = new ResizeObserver(f); ro.observe(el); return () => ro.disconnect(); }, []);
+  const wide = w >= 600, z = wide ? 'public' : zone;
+  useEffect(() => {
+    const a = { ...cur.current }, b = ZONES[z]; let raf;
+    if (a.x === b.x && a.w === b.w) return;
+    if (reduced() || !w) { cur.current = b; setVb(b); return; }
+    const t0 = performance.now(), run = t => {
+      const p = Math.min(1, (t - t0) / 340), e = 1 - Math.pow(1 - p, 3), m = {};
+      ['x', 'y', 'w', 'h'].forEach(k => { m[k] = a[k] + (b[k] - a[k]) * e; });
+      cur.current = m; setVb(m); if (p < 1) raf = requestAnimationFrame(run);
+    };
+    raf = requestAnimationFrame(run); return () => cancelAnimationFrame(raf);
+  }, [z, !!w]);
+  const k = vb.w / (w || 358), f = px => px * k; // one screen pixel in metres
+  const P = f(wide ? Math.max(26, Math.min(34, w / 25)) : zone === 'public' ? 27 : 30);
+  const full = s => wide || s.area === zone;
+  const dots = z === 'public' && !wide;
+  const badTech = STATIONS.filter(s => s.area === 'tech' && status(s.id) === 'bad').length;
+  return html`${w > 0 && !wide && html`<${Seg} label="Part of the stall" value=${zone} onChange=${onZone} items=${[['public', 'Public Area'], ['tech', 'Research Room']]} />`}<div class="map" ref=${box}>
+    <svg viewBox=${`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} style=${`aspect-ratio:${vb.w}/${vb.h}`} role="group" aria-label="Stall layout">
+      <rect x="0" y="0" width="27" height="19" rx=".15" class="deck" />
+      ${PLAN.rooms.map(r => html`<rect key=${r.id} x=${r.x} y=${r.y} width=${r.w} height=${r.h} class="room" />`)}
+      <path d=${PLAN.research} class="research" />
+      ${(() => { const [x, y, sw, sh] = PLAN.stair; return html`<g class="stair"><rect x=${x} y=${y} width=${sw} height=${sh} />${Array.from({ length: 11 }, (_, i) => html`<path d=${`M${x + (i + 1) * sw / 12} ${y}v${sh}`} />`)}</g>`; })()}
+      <path d=${PLAN.reception} class="desk" />
+      ${VEH.truck}${VEH.car}${VEH.bike}
+      ${PLAN.extras.map(([x, y, a, b]) => html`<rect x=${x} y=${y} width=${a} height=${b} rx=".06" class="extra" />`)}
+      ${STATIONS.filter(s => !s.car).map(s => html`<rect key=${s.id} x=${s.x - s.w / 2} y=${s.y - s.h / 2} width=${s.w} height=${s.h} rx=".1" class=${cls('foot', sel === s.id && 'sel')} />`)}
+      ${PLAN.walls.map(([x, y, a, b]) => html`<rect x=${x} y=${y} width=${a} height=${b} class="wall" />`)}
+      <g class="names" style=${`font-size:${f(wide ? 13 : 11.5)}px`}>
+        ${z === 'public' && html`<text x="8.15" y="8.62">Reception</text>${PLAN.rooms.map(r => html`<text x=${r.lx} y=${r.ly}>${r.name.split(' ').map((t, i, a) => html`<tspan x=${r.lx} dy=${i ? '1.1em' : a.length > 1 ? '-.25em' : '.3em'}>${t}</tspan>`)}</text>`)}
+        <text x="22.95" y=${2.25 - P / 2 - f(4)}>ETAS</text>`}
+        ${z === 'tech' && html`<text x="13.25" y="13.6" class="door" transform="rotate(-90 13.25 13.6)" dy="-.5em">Entrance</text><text x="16.1" y="10.9">Media Room</text><text x="16.73" y=${17.1} class="soft">Entry</text>`}
+        ${wide && html`<text x="21.6" y="12.2" class="big">Research Room</text>`}
+      </g>
+      ${dots && html`<g class="enter" onClick=${() => onZone('tech')}><path d=${PLAN.research} fill="transparent" /><text x="21.7" y="11.9" style=${`font-size:${f(13)}px`}>Research<tspan x="21.7" dy="1.1em">Room</tspan></text>
+        <text x="21.5" y="14.75" class="sub" style=${`font-size:${f(11.5)}px`}>${badTech ? `${badTech} unmanned` : 'Tap to open'}</text></g>`}
+      ${STATIONS.map(s => {
+        const st = status(s.id), v = visited && visited.has(s.id), x = s.px || s.x, y = s.py || s.y;
+        if (!full(s)) return dots && html`<circle key=${s.id} cx=${x} cy=${y} r=${f(st === 'bad' ? 5.5 : 4.5)} class=${cls('dot', v ? 'vis' : st)} />`;
+        const label = `${stName(s.id)}. ${st === 'ok' ? 'Manned' : st === 'bad' ? 'Unmanned' : 'No duty needed'}${v ? '. Visited' : ''}`;
+        return html`<g key=${s.id} class=${cls('pin', v ? 'vis' : st, sel === s.id && 'sel')} transform=${`translate(${x} ${y})`} role="button" tabindex="0" aria-label=${label}
+          onClick=${() => onPick(s.id)} onKeyDown=${e => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onPick(s.id))}>
+          <rect x=${-P * .58} y=${-P * .58} width=${P * 1.16} height=${P * 1.16} fill="transparent" />
+          ${st === 'bad' && !v && html`<rect class="pulse" x=${-P / 2} y=${-P / 2} width=${P} height=${P} rx=${P * .26} />`}
+          <rect class="body" x=${-P / 2} y=${-P / 2} width=${P} height=${P} rx=${P * .26} />
+          <rect class="edge" x=${-P * .42} y=${-P * .42} width=${P * .84} height=${P * .84} rx=${P * .18} stroke-width=${f(1)} />
+          ${s.icon ? html`<g transform=${`translate(${-P * .3} ${-P * .3}) scale(${P * .6 / 24})`} class="gi" dangerouslySetInnerHTML=${{ __html: ICONS[s.icon] }}></g>`
+            : html`<text style=${`font-size:${P * (s.code.length > 1 ? .5 : .56)}px`} dy=".36em">${s.code}</text>`}
+          ${v && html`<g transform=${`translate(${P * .42} ${-P * .42})`}><circle r=${P * .25} class="tick" /><path d=${`M${-P * .11} 0l${P * .08} ${P * .08} ${P * .14} ${-P * .16}`} class="tickp" stroke-width=${f(1.8)} /></g>`}
+          ${v && st === 'bad' && html`<circle cx=${P * .42} cy=${P * .42} r=${P * .17} class="warn" />`}
+        </g>`;
+      })}
+    </svg></div>`;
+}
+const MapBlock = p => {
+  const on = STATIONS.filter(s => status(s.id) === 'ok').length, bad = STATIONS.filter(s => status(s.id) === 'bad').length;
+  return html`<div class="mapblock">
+    <${StallMap} ...${p} />
+    <p class="key"><span class="k ok">${on} manned</span><span class="k bad">${bad} unmanned</span>${p.visited && html`<span class="k vis">${p.visited.size} visited</span>`}</p></div>`;
+};
+const useZone = first => useState(first || 'tech');
+
+/* ---------- 1 to 5 rating ---------- */
+const Rate = ({ q, value, onChange }) => html`<fieldset class="rate"><legend>${q.q}</legend><div>${[1, 2, 3, 4, 5].map(n => html`<button type="button" key=${n} class=${value >= n && 'on'} aria-pressed=${value === n} aria-label=${`${n} out of 5`} onClick=${() => onChange(n)}>${n}</button>`)}</div><p><span>${q.lo}</span><span>${q.hi}</span></p></fieldset>`;
+
+/* ---------- a day grid: columns are rooms or leaders, rows are half hours ---------- */
+function DayGrid({ cols, day, items, colOf, onFree, onItem, mine }) {
+  const s = settings(), start = s.open * 60, end = s.close * 60, rows = (end - start) / 30, H = 44;
+  const nowM = day === today() ? minsNow() : null, past = m => day < today() || (nowM != null && m + 30 <= nowM);
+  return html`<div class="gridwrap"><div class="dgrid" style=${`--n:${cols.length};--h:${H}px`}>
+    <div class="gh"><span></span>${cols.map(c => html`<b key=${c.id}>${c.name}<small>${c.sub}</small></b>`)}</div>
+    <div class="gb" style=${`height:${rows * H}px`}>
+      <div class="times">${Array.from({ length: rows }, (_, i) => i % 2 === 0 && html`<span style=${`top:${i * H}px`}>${fmtMin(start + i * 30).replace(':00', '')}</span>`)}</div>
+      ${cols.map((c, ci) => html`<div class="gc" key=${c.id}>
+        ${Array.from({ length: rows }, (_, i) => { const m = start + i * 30; return html`<button type="button" key=${m} class=${cls('cell', past(m) && 'past')} disabled=${past(m)} aria-label=${`${c.name}, ${fmtMin(m)}, free`} onClick=${() => onFree(c, m)}><${Icon} n="plus" s=${16} /></button>`; })}
+        ${items.filter(b => colOf(b) === c.id).map(b => html`<button type="button" key=${b.bid} class=${cls('book', mine(b) && 'mine', b.ack && 'ack')} style=${`top:${(b.start - start) / 30 * H}px;height:${(b.end - b.start) / 30 * H - 3}px`} onClick=${() => onItem(b)}><b>${b.title || b.type}</b>${b.end - b.start > 30 && html`<span>${b.who || b.byName}</span>`}</button>`)}
+      </div>`)}
+      ${nowM != null && nowM > start && nowM < end && html`<i class="nowline" style=${`top:${(nowM - start) / 30 * H}px`}></i>`}
+    </div></div></div>`;
+}
+/* free half hours from a start time, until the next booking or closing */
+const freeUntil = (ids, day, start) => { let t = start; const taken = new Set(S.slots.filter(x => x.day === day).map(x => x.res + '_' + x.t)); while (t < settings().close * 60 && !ids.some(i => taken.has(i + '_' + t))) t += 30; return t; };
+
+/* ============================================================
+   SCREENS
+   ============================================================ */
+const ROLES = {
+  sales: { name: 'Sales', tabs: [['visit', 'Customer', 'user-plus'], ['history', 'History', 'history'], ['rooms', 'Rooms', 'calendar-clock'], ['info', 'Info', 'info']] },
+  sdp: { name: 'SDP', tabs: [['duty', 'My station', 'shield-check'], ['visitors', 'Visitors', 'users'], ['map', 'Map', 'map'], ['info', 'Info', 'info']] },
+  core: { name: 'Core team', tabs: [['now', 'Live', 'layout-dashboard'], ['sessions', 'Sessions', 'users'], ['schedule', 'Schedule', 'calendar-clock'], ['report', 'Report', 'chart-column'], ['info', 'Info', 'info']] },
+  leader: { name: 'Leadership', tabs: [['mine', 'My schedule', 'calendar-clock'], ['map', 'Map', 'map'], ['info', 'Info', 'info']] }
+};
+const GROUP = { tech: 'Tech Room', public: 'Public Area', reserve: 'Reserve' };
+const firstName = s => String(s || '').split(' ')[0];
+
+/* ---------- first page: name and NTID, then role ---------- */
+function Entry() {
+  const last = LS.get('last', {});
+  const [step, setStep] = useState('name'), [name, setName] = useState(last.name || ''), [ntid, setNtid] = useState(last.ntid || ''), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [group, setGroup] = useState(null);
+  const first = !settings().pinSet && B.mode === 'live';
+  const enter = async o => {
+    setBusy(true); setErr('');
+    try { await signIn({ name: name.trim(), ntid: cleanId(ntid), stations: [], group: null, ...o }); UI.tab = ROLES[S.me.role].tabs[0][0]; scrollTo(0, 0); }
+    catch (e) { setErr(first ? 'The core team needs to open the app first and choose the PIN.' : o.role === 'leader' ? 'This NTID is not on the leadership list yet. Ask the core team to add it.' : navigator.onLine ? 'This NTID is not on the team list yet. Ask the core team to add it.' : 'You are offline. Connect once to log in.'); }
+    setBusy(false);
+  };
+  const next = e => { e.preventDefault(); if (name.trim().length < 2) return setErr('Enter your name.'); if (cleanId(ntid).length < 3) return setErr('Enter your NTID.'); setErr(''); LS.set('last', { name: name.trim(), ntid: ntid.trim() }); setStep('role'); };
+  const back = to => html`<button type="button" class="back" onClick=${() => { setErr(''); setStep(to); }}><${Icon} n="chevron-left" />Back</button>`;
+  return html`<main class="entry">
+    <div class="hero"><${Tiles} /><${FloorGlow} /></div>
+    <div class="epanel">
+    ${step === 'name' && html`<form onSubmit=${next} novalidate>
+      <h1>BMGE 2027 stall</h1><p class="lead">Customers, stations, rooms and schedules in one place.</p>
+      <${Field} id="name" label="Your name" autocomplete="name" value=${name} onInput=${e => setName(e.target.value)} />
+      <${Field} id="ntid" label="Your NTID" autocomplete="username" autocapitalize="none" spellcheck=${false} value=${ntid} onInput=${e => setNtid(e.target.value)} />
+      ${err && html`<p class="err" role="alert">${err}</p>`}
+      <button class="btn main wide" type="submit"><span>Continue</span><${Icon} n="arrow-right" /></button>
+      ${B.mode === 'demo' && html`<p class="hint">Sample mode. Use any name and NTID. Nothing leaves this phone.</p>`}
+    </form>`}
+    ${step === 'role' && html`${back('name')}<h1>Hello ${firstName(name)}</h1><p class="lead">How are you helping at the stall?</p>
+      <div class="roles">${[['sales', 'briefcase', 'Sales', 'I bring customers to the stall'], ['sdp', 'shield-check', 'SDP', 'I am on stall duty at a station'], ['core', 'layout-dashboard', 'Core team', 'I run the stall. PIN needed']].map(([r, i, t, d]) => html`
+        <button type="button" key=${r} disabled=${busy} onClick=${() => r === 'sales' ? enter({ role: r }) : setStep(r === 'sdp' ? 'group' : 'pin')}><span class="ri"><${Icon} n=${i} s=${24} /></span><span><b>${t}</b><small>${d}</small></span><${Icon} n="chevron-right" /></button>`)}</div>
+      ${err && html`<p class="err" role="alert">${err}</p>`}
+      <button type="button" class="link" disabled=${busy} onClick=${() => enter({ role: 'leader' })}>I am in the leadership team</button>`}
+    ${step === 'group' && html`${back('role')}<h1>Where are you on duty?</h1>
+      <div class="roles">${[['tech', 'presentation', 'Tech Room', 'Stations 1 to 19 in the Research Room'], ['public', 'car', 'Public Area', 'Vehicles, ETAS and MPS'], ['reserve', 'life-buoy', 'Reserve', 'I step in when a station needs cover']].map(([g, i, t, d]) => html`
+        <button type="button" key=${g} disabled=${busy} onClick=${() => { setGroup(g); enter({ role: 'sdp', group: g }); }}><span class="ri"><${Icon} n=${i} s=${24} /></span><span><b>${t}</b><small>${d}</small></span><${Icon} n="chevron-right" /></button>`)}</div>
+      ${err && html`<p class="err" role="alert">${err}</p>`}`}
+    ${step === 'pin' && html`${back('role')}<${Pin} first=${first} onOk=${() => enter({ role: 'core' })} />${err && html`<p class="err" role="alert">${err}</p>`}`}
+    </div></main>`;
+}
+function Pin({ first, onOk }) {
+  const [v, setV] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  const go = async val => {
+    if (val.length < 6) return setErr('The PIN has 6 digits.');
+    setBusy(true); setErr('');
+    try { if (first) await B.setPin(val, true); else await B.pin(val); await onOk(); } catch (e) { setErr(first ? 'Could not save the PIN. Check your connection.' : 'That PIN is not right. Try again.'); setV(''); buzz([40, 40, 40]); }
+    setBusy(false);
+  };
+  return html`<form onSubmit=${e => { e.preventDefault(); go(v); }}><h1>${first ? 'Choose the core team PIN' : 'Core team PIN'}</h1>
+    <p class="lead">${first ? 'You are the first one in. Pick 6 digits and share them only with the core team.' : 'Enter the 6 digits to open the core team screens.'}</p>
+    <label class="pin" for="pin"><span class="sr">6 digit PIN</span><input id="pin" inputmode="numeric" autocomplete="off" maxlength="6" type="password" value=${v} disabled=${busy} autofocus onInput=${e => { const x = e.target.value.replace(/\D/g, ''); setV(x); setErr(''); if (x.length === 6 && !first) go(x); }} />
+      <span class="boxes" aria-hidden="true">${[0, 1, 2, 3, 4, 5].map(i => html`<i class=${cls(i < v.length && 'full', i === v.length && 'cur')}></i>`)}</span></label>
+    ${err && html`<p class="err" role="alert">${err}</p>`}
+    ${first && html`<${Btn} type="submit" class="btn main wide" onClick=${() => go(v)}>Save PIN</${Btn}>`}
+    ${B.mode === 'demo' && html`<p class="hint">Sample PIN: 040227</p>`}</form>`;
+}
+
+/* ---------- sales: find a customer, run the visit ---------- */
+function VisitTab() {
+  const live = S.sessions.find(s => !s.end && s.salesNtid === S.me.ntid);
+  return live ? html`<${LiveVisit} s=${live} />` : html`<${FindCustomer} />`;
+}
+function FindCustomer() {
+  const [q, setQ] = useState(''), [all, setAll] = useState(false), [zone, setZone] = useZone('public');
+  const mine = c => c.hostNtid === S.me.ntid || (c.hostName || '').toLowerCase() === S.me.name.toLowerCase();
+  const done = new Set(S.sessions.filter(s => s.day === today()).map(s => s.customerId));
+  const t = q.trim().toLowerCase();
+  const list = S.customers.filter(c => t ? `${c.name} ${c.company}`.toLowerCase().includes(t) : c.day === today() && !done.has(c.id))
+    .sort((a, b) => mine(b) - mine(a) || a.name.localeCompare(b.name));
+  const shown = t || all ? list.slice(0, 40) : list.slice(0, 5);
+  return html`<section class="pad">
+    <h1>Who has arrived?</h1>
+    <label class="search" for="cq"><${Icon} n="search" /><span class="sr">Search customers</span><input id="cq" type="search" placeholder="Search name or company" value=${q} onInput=${e => setQ(e.target.value)} /></label>
+    ${!t && list.length > 0 && html`<h2 class="sub">Expected today</h2>`}
+    <ul class="list">${shown.map(c => html`<li key=${c.id}><button type="button" class="row" onClick=${() => openSheet(StartSheet, { props: { c }, label: 'Start session' })}>
+      <span class="av">${c.name.split(' ').map(x => x[0]).slice(0, 2).join('')}</span><span class="rt"><b>${c.name}${c.vip && html`<em class="vip">VIP</em>`}</b><small>${c.company}${mine(c) ? ', your customer' : c.hostName ? `, with ${c.hostName}` : ''}</small></span>${done.has(c.id) ? html`<small class="done">Seen</small>` : html`<${Icon} n="chevron-right" />`}</button></li>`)}</ul>
+    ${!t && !all && list.length > 5 && html`<button type="button" class="link" onClick=${() => setAll(true)}>Show all ${list.length}</button>`}
+    ${t && !list.length && html`<p class="none">No one on the list matches "${q}".</p>`}
+    ${!t && !S.customers.length && html`<p class="none">The customer list has not been added yet. You can still add a visitor.</p>`}
+    <${Btn} kind="soft wide" icon="user-plus" onClick=${() => openSheet(WalkIn, { props: { name: list.length ? '' : q }, label: 'Add a visitor' })}>Add someone not on the list</${Btn}>
+    <h2 class="sub">The stall right now</h2>
+    <${MapBlock} zone=${zone} onZone=${setZone} onPick=${id => openSheet(StationSheet, { props: { id }, label: 'Station' })} />
+  </section>`;
+}
+const StartSheet = ({ c }) => html`<div class="center"><span class="av xl">${c.name.split(' ').map(x => x[0]).slice(0, 2).join('')}</span><h2>${c.name}</h2><p class="soft">${[c.title, c.company].filter(Boolean).join(', ')}</p>
+  <${Btn} kind="main wide" icon="flag" onClick=${() => { act.startSession(c); closeAll(); scrollTo(0, 0); say('Session started', 'ok'); }}>Start session</${Btn}></div>`;
+function WalkIn({ name }) {
+  const [d, setD] = useState({ name: name || '', company: '', title: '', vip: false }), [err, setErr] = useState('');
+  const f = k => ({ value: d[k], onInput: e => setD({ ...d, [k]: e.target.value }) });
+  return html`<form onSubmit=${e => { e.preventDefault(); if (!d.name.trim() || !d.company.trim()) return setErr('Add a name and a company.'); const c = act.addWalkIn({ ...d, name: d.name.trim(), company: d.company.trim() }); act.startSession(c); closeAll(); scrollTo(0, 0); say('Session started', 'ok'); }}>
+    <h2>Add a visitor</h2><${Field} id="wn" label="Name" ...${f('name')} /><${Field} id="wc" label="Company" ...${f('company')} /><${Field} id="wt" label="Role (optional)" ...${f('title')} />
+    <label class="check" for="wv"><input id="wv" type="checkbox" checked=${d.vip} onChange=${e => setD({ ...d, vip: e.target.checked })} />VIP guest</label>
+    ${err && html`<p class="err" role="alert">${err}</p>`}<button class="btn main wide" type="submit"><${Icon} n="flag" /><span>Add and start session</span></button></form>`;
+}
+function LiveVisit({ s }) {
+  const [zone, setZone] = useZone('public'), v = visitList(s), seen = new Set(v.map(x => x.id));
+  const tap = id => { if (!seen.has(id)) { act.visit(s, id); buzz(20); } openSheet(RateSheet, { props: { sid: s.id, id }, label: 'Rate this stop' }); };
+  return html`<div class="livevisit">
+    <header class="band"><div><small>In session, ${fmtDur(now() - s.start)}</small><h1>${s.customer}</h1><p>${[s.title, s.company].filter(Boolean).join(', ')}</p></div>
+      <button type="button" class="ghost" onClick=${() => openSheet(SessionSheet, { props: { id: s.id }, tall: true, label: 'Session notes' })}><${Icon} n="sticky-note" />Notes</button></header>
+    <section class="pad tight"><p class="cue">Tap a station when your customer visits it.</p>
+      <${MapBlock} zone=${zone} onZone=${setZone} onPick=${tap} visited=${seen} />
+      ${v.length > 0 && html`<h2 class="sub">Stops so far</h2><ul class="list">${[...v].reverse().map(x => html`<li key=${x.id}><button type="button" class="row" onClick=${() => tap(x.id)}><${Plate} id=${x.id} tone="vis" /><span class="rt"><b>${ST[x.id].short}</b><small>${fmtTime(x.at)}</small></span>${visitAvg(x) ? html`<span class="score">${visitAvg(x).toFixed(1)}</span>` : html`<small class="todo">Rate</small>`}</button></li>`)}</ul>`}
+    </section>
+    <div class="dock"><${Btn} kind="main wide" icon="circle-check" onClick=${() => openSheet(EndSheet, { props: { sid: s.id }, label: 'End session' })}>End session</${Btn}></div></div>`;
+}
+function RateSheet({ sid, id }) {
+  const s = S.sessions.find(x => x.id === sid); if (!s) return null;
+  const v = (s.visits || {})[id] || { r: {} }, n = Object.keys(v.r || {}).length;
+  return html`<div class="shead"><${Plate} id=${id} size="lg" tone="vis" /><div><h2>${ST[id].name}</h2><p class="soft">Visited at ${fmtTime(v.at || now())}</p></div></div>
+    ${QUESTIONS.map(q => html`<${Rate} key=${q.id} q=${q} value=${(v.r || {})[q.id]} onChange=${x => { act.rate(s, id, q.id, x); buzz(8); }} />`)}
+    <${Btn} kind="main wide" icon="check" onClick=${closeSheet}>${n === QUESTIONS.length ? 'Done' : n ? 'Done for now' : 'Skip rating'}</${Btn}>
+    <button type="button" class="link" onClick=${() => { act.unvisit(s, id); closeSheet(); say('Stop removed'); }}>Marked by mistake? Remove this stop</button>`;
+}
+function EndSheet({ sid }) {
+  const s = S.sessions.find(x => x.id === sid), [note, setNote] = useState(''); if (!s) return null;
+  const v = visitList(s), un = v.filter(x => visitAvg(x) == null);
+  if (!v.length) return html`<h2>No stops marked yet</h2><p class="soft">Mark at least one station, or remove this session if it was started by mistake.</p><${Btn} kind="main wide" onClick=${closeSheet}>Keep going</${Btn}><button type="button" class="link bad" onClick=${() => { act.dropSession(s); closeAll(); say('Session removed'); }}>Remove this session</button>`;
+  return html`<h2>End the session with ${firstName(s.customer)}?</h2><p class="soft">${v.length} ${v.length === 1 ? 'stop' : 'stops'} in ${fmtDur(now() - s.start)}</p>
+    <div class="trail">${v.map(x => html`<button type="button" key=${x.id} aria-label=${ST[x.id].short} onClick=${() => openSheet(RateSheet, { props: { sid, id: x.id }, label: 'Rate this stop' })}><${Plate} id=${x.id} tone="vis" /><small>${visitAvg(x) ? visitAvg(x).toFixed(1) : 'Rate'}</small></button>`)}</div>
+    ${un.length > 0 && html`<p class="cue">${un.length} ${un.length === 1 ? 'stop has' : 'stops have'} no rating. Tap it to add one.</p>`}
+    <label class="field" for="en"><span>Your notes (optional)</span><textarea id="en" rows="3" value=${note} onInput=${e => setNote(e.target.value)} placeholder="What should happen next?"></textarea></label>
+    <${Btn} kind="main wide" icon="circle-check" onClick=${() => { if (note.trim()) act.salesNote(s, note.trim()); act.endSession(s); closeAll(); openSheet(SavedSheet, { props: { sid }, label: 'Session saved' }); }}>End session</${Btn}>`;
+}
+function SavedSheet({ sid }) {
+  const s = S.sessions.find(x => x.id === sid); if (!s) return null; const v = visitList(s);
+  return html`<div class="center"><${Tiles} small /><h2>Session saved</h2><p class="soft">${s.customer} saw ${v.length} ${v.length === 1 ? 'station' : 'stations'} in ${fmtDur((s.end || now()) - s.start)}.</p><p><${Heat} v=${sessScore(s)} /></p>
+    <${Btn} kind="main wide" icon="user-plus" onClick=${() => goTab('visit')}>Next customer</${Btn}><button type="button" class="link" onClick=${() => { goTab('history'); openSheet(SessionSheet, { props: { id: sid }, tall: true, label: 'Session' }); }}>See the session</button></div>`;
+}
+
+/* ---------- session history, shared by sales, SDP and core ---------- */
+function SessionList({ title, mode }) {
+  const [q, setQ] = useState(''), [f, setF] = useState('today'), t = q.trim().toLowerCase(), myst = S.me.stations || [];
+  const base = S.sessions.filter(s => !t || `${s.customer} ${s.company} ${s.salesName}`.toLowerCase().includes(t));
+  const when = { today: s => s.day === today(), live: s => !s.end, all: () => true };
+  const list = base.filter(when[f]).sort((a, b) => b.start - a.start), days = [...new Set(list.map(s => s.day))];
+  const items = [['today', 'Today', base.filter(when.today).length], ['all', 'All days', base.length]];
+  if (mode === 'core') items.splice(1, 0, ['live', 'Live now', base.filter(when.live).length]);
+  const notes = s => S.salesNotes.filter(n => n.sessionId === s.id).length + S.sdpNotes.filter(n => n.sessionId === s.id).length;
+  return html`<section class="pad"><h1>${title}</h1>
+    ${mode === 'sdp' && !myst.length ? html`<${Empty} title="No station yet">Pick your station first. Customers who visit it will show up here.</${Empty}>` : html`
+    <label class="search" for="sq"><${Icon} n="search" /><span class="sr">Search sessions</span><input id="sq" type="search" placeholder="Search name or company" value=${q} onInput=${e => setQ(e.target.value)} /></label>
+    <${Seg} label="Show" value=${f} onChange=${setF} items=${items} />
+    ${days.map(d => html`<div key=${d}>${f !== 'today' && html`<h2 class="sub">${dayName(d)}, ${fmtDay(d)}</h2>`}<ul class="cards">${list.filter(s => s.day === d).map(s => {
+      const v = visitList(s), here = mode === 'sdp' && v.filter(x => myst.includes(x.id)), n = notes(s);
+      return html`<li key=${s.id}><button type="button" class="card" onClick=${() => openSheet(SessionSheet, { props: { id: s.id }, tall: true, label: 'Session' })}>
+        <span class="ct"><b>${s.customer}${s.vip && html`<em class="vip">VIP</em>`}</b>${s.end || mode === 'sdp' ? html`<${Heat} v=${mode === 'sdp' ? visitAvg(here[0]) : sessScore(s)} />` : html`<span class="heat live">Live</span>`}</span>
+        <small>${s.company}</small>
+        <span class="plates">${v.slice(0, 9).map(x => html`<${Plate} key=${x.id} id=${x.id} size="sm" tone=${mode === 'sdp' && !myst.includes(x.id) ? 'mute' : 'vis'} />`)}${v.length > 9 && html`<i>+${v.length - 9}</i>`}${!v.length && html`<i>No stops yet</i>`}</span>
+        <small class="foot">${mode === 'sdp' ? `At your station ${fmtTime(here[0] ? here[0].at : s.start)}, with ${s.salesName}` : `${fmtTime(s.start)}${s.end ? `, ${fmtDur(s.end - s.start)}` : ''}${mode === 'core' ? `, with ${s.salesName}` : ''}`}${n ? `, ${n} ${n === 1 ? 'note' : 'notes'}` : ''}</small></button></li>`;
+    })}</ul></div>`)}
+    ${!list.length && html`<${Empty} title=${t ? 'Nothing found' : 'No sessions yet'}>${t ? 'Try another name or company.' : mode === 'sdp' ? 'When a customer is marked at your station, they appear here right away.' : mode === 'core' ? 'Sessions appear here as soon as a sales colleague starts one.' : 'Start a session with your first customer and it will be saved here.'}</${Empty}>`}`}
+  </section>`;
+}
+function SessionSheet({ id }) {
+  const s = S.sessions.find(x => x.id === id), [txt, setTxt] = useState(''), me = S.me; if (!s) return html`<p class="none">This session is no longer available.</p>`;
+  const v = visitList(s), sdp = me.role === 'sdp', own = me.role === 'sales', myst = sdp ? v.filter(x => (me.stations || []).includes(x.id)).map(x => x.id) : [], [st, setSt] = useState(myst[0]);
+  const sn = S.salesNotes.filter(n => n.sessionId === id).sort((a, b) => a.at - b.at), dn = S.sdpNotes.filter(n => n.sessionId === id).sort((a, b) => a.at - b.at);
+  const add = () => { const t = txt.trim(); if (!t) return; if (own) act.salesNote(s, t); else act.sdpNote(s, st, t); setTxt(''); say('Note saved', 'ok'); };
+  const note = (n, c) => html`<li key=${n.id}><p>${n.text}</p><small>${c === 'sdpNotes' ? `${stName(n.stationId)}, ` : ''}${n.byName}, ${fmtTime(n.at)}</small>${n.byNtid === me.ntid && html`<${Twice} small label="Delete note" onClick=${() => act.delNote(c, n)} />`}</li>`;
+  const Add = () => html`<form class="addnote" onSubmit=${e => { e.preventDefault(); add(); }}>${sdp && myst.length > 1 && html`<${Chips} label="Station" value=${st} onChange=${setSt} items=${myst.map(x => [x, ST[x].short])} />`}</form>`;
+  return html`<div class="sess"><h2>${s.customer}${s.vip && html`<em class="vip">VIP</em>`}</h2><p class="soft">${[s.title, s.company].filter(Boolean).join(', ')}</p>
+    <p class="meta"><span>${dayName(s.day)}, ${fmtTime(s.start)}${s.end ? ` to ${fmtTime(s.end)}` : ', live now'}</span><span>With ${own ? 'you' : s.salesName}</span><${Heat} v=${sdp ? visitAvg(v.find(x => x.id === myst[0])) : sessScore(s)} /></p>
+    <h3>Stations visited</h3>
+    <ol class="stops">${v.map(x => html`<li key=${x.id}><${Plate} id=${x.id} tone=${sdp && !myst.includes(x.id) ? 'mute' : 'vis'} /><div><b>${ST[x.id].short}</b><small>${fmtTime(x.at)}</small>${(!sdp || myst.includes(x.id)) && html`<span class="marks">${visitAvg(x) ? QUESTIONS.map(q => html`<span key=${q.id}>${q.short}<b>${(x.r || {})[q.id] || 'None'}</b></span>`) : html`<span>Not rated</span>`}</span>`}</div>${own && html`<button type="button" class="icob" aria-label=${`Edit rating for ${ST[x.id].short}`} onClick=${() => openSheet(RateSheet, { props: { sid: s.id, id: x.id }, label: 'Rate this stop' })}><${Icon} n="pencil" s=${16} /></button>`}</li>`)}${!v.length && html`<li class="none">No stops marked yet.</li>`}</ol>
+    ${!sdp && html`<h3>${own ? 'Your notes' : 'Sales notes'}</h3><ul class="notes">${sn.map(n => note(n, 'salesNotes'))}${!sn.length && html`<li class="none">No notes yet.</li>`}</ul>`}
+    ${(sdp || own) && (own || myst.length > 0) && html`${sdp && html`<h3>SDP inputs</h3><ul class="notes">${dn.map(n => note(n, 'sdpNotes'))}${!dn.length && html`<li class="none">No inputs yet.</li>`}</ul>`}<${Add} />
+      <label class="field" for="nt"><span class="sr">Add a note</span><textarea id="nt" rows="3" placeholder=${sdp ? 'What did they ask or like at your station?' : 'What should happen next?'} value=${txt} onInput=${e => setTxt(e.target.value)}></textarea></label>
+      <${Btn} kind="soft wide" icon="plus" disabled=${!txt.trim()} onClick=${add}>Save note</${Btn}>`}
+    ${!sdp && html`<h3>SDP inputs</h3><ul class="notes">${dn.map(n => note(n, 'sdpNotes'))}${!dn.length && html`<li class="none">Nothing from the stations yet.</li>`}</ul>`}</div>`;
+}
+
+/* ---------- SDP ---------- */
+function DutyTab() {
+  const me = S.me, d = myDuty(), id = d && d.stationId, [pick, setPick] = useState(false), [zone, setZone] = useState(me.group === 'public' ? 'public' : 'tech'), [script, setScript] = useState(false);
+  if (me.group === 'reserve' && !id) return html`<${Standby} />`;
+  if (!id || pick) return html`<section class="pad"><h1>Which station are you at?</h1><p class="lead">Tap it on the map or pick it below.</p>
+    <${MapBlock} zone=${zone} onZone=${setZone} onPick=${x => { act.pickStation(x); setPick(false); scrollTo(0, 0); }} sel=${id} />
+    <${StationList} area=${zone} onPick=${x => { act.pickStation(x); setPick(false); scrollTo(0, 0); }} />${id && html`<button type="button" class="link" onClick=${() => setPick(false)}>Keep ${ST[id].short}</button>`}</section>`;
+  const on = d.status === 'on', mates = dutyAt(id).filter(x => x.id !== me.ntid && x.status !== 'off'), here = onAt(id).filter(x => x.id !== me.ntid), seen = S.sessions.filter(s => s.day === today() && s.stationIds.includes(id));
+  const cover = me.group === 'reserve';
+  return html`<div class=${cls('duty', on && 'on')}>
+    <header class="band"><div class="dplate"><${Plate} id=${id} size="lg" tone=${on ? 'ok' : 'clear'} /></div><small>${cover ? 'You are covering' : `${GROUP[me.group]}, your station`}</small><h1>${ST[id].short}</h1>
+      <p>${on ? `You are here since ${fmtTime(d.since)}` : d.status === 'break' ? `You left at ${fmtTime(d.since)}` : cover ? 'On your way' : 'You are not checked in'}</p></header>
+    <section class="pad">
+      <${Swipe} key=${on ? 'out' : 'in'} label=${on ? 'Swipe to check out' : d.status === 'break' ? "Swipe when you're back" : 'Swipe to check in'} tone=${on ? 'out' : 'in'} icon=${on ? 'log-out' : 'arrow-right'}
+        done=${() => { if (on) { const left = act.checkOut(id); say(left >= 2 ? 'Checked out' : left ? 'Checked out. Reserve has been told' : 'Station unmanned. Everyone has been told', left ? 'ok' : 'bad'); } else if (act.checkIn(id)) say('You are checked in', 'ok'); }} />
+      ${!on && here.length > 1 && html`<p class="cue">Two people are already here. You can check in when one of them leaves.</p>`}
+      <div class="mates"><h2 class="sub">With you at this station</h2>
+        ${mates.map(m => html`<div class="mate" key=${m.id}><i class=${m.status === 'on' ? 'ok' : m.status === 'coming' ? 'warn' : 'bad'}></i><span><b>${m.name}</b><small>${m.status === 'on' ? `Here since ${fmtTime(m.since)}` : m.status === 'coming' ? 'Reserve, on the way' : `Left at ${fmtTime(m.since)}`}</small></span></div>`)}
+        ${!mates.length && html`<p class="none">No one else is checked in yet.</p>`}</div>
+      <button type="button" class="stat" onClick=${() => goTab('visitors')}><b>${seen.length}</b><span>${seen.length === 1 ? 'customer' : 'customers'} at your station today</span><${Icon} n="chevron-right" /></button>
+      <button type="button" class=${cls('fold', script && 'open')} aria-expanded=${script} onClick=${() => setScript(!script)}><${Icon} n="megaphone" /><b>Your script</b><${Icon} n="chevron-right" /></button>
+      ${script && html`<div class="script">${(infoDoc('scripts').text || {})[id] || 'No script added yet.'}</div>`}
+      ${!on && html`<div class="pair">${cover ? html`<${Btn} kind="soft" icon="undo-2" onClick=${() => act.uncover()}>Back to standby</${Btn}>` : html`<${Btn} kind="soft" icon="repeat" onClick=${() => setPick(true)}>Change station</${Btn}><${Btn} kind="soft" icon="check" onClick=${() => { act.finishDay(); say('See you tomorrow', 'ok'); }}>Finish for today</${Btn}>`}</div>`}
+    </section></div>`;
+}
+function Standby() {
+  const need = needsCover(), red = need.filter(n => !n.on), one = need.filter(n => n.on);
+  const Row = ({ n }) => html`<li key=${n.s.id}><div class="row"><${Plate} id=${n.s.id} tone=${n.on ? 'warn' : 'bad'} /><span class="rt"><b>${n.s.short}</b><small>${n.coming.length ? `${n.coming[0].name} is on the way` : n.since ? `${n.on ? `${firstName(n.out[0].name)} left` : 'Empty since'} ${n.on ? 'at ' : ''}${fmtTime(n.since)}` : 'No one checked in yet'}</small></span><${Btn} kind=${n.coming.length ? 'soft sm' : 'main sm'} onClick=${() => { act.cover(n.s.id); say('Go to ' + n.s.short, 'ok'); scrollTo(0, 0); }}>Cover</${Btn}></div></li>`;
+  return html`<div class="duty"><header class="band"><small>Reserve</small><h1>${red.length ? `${red.length} ${red.length === 1 ? 'station needs' : 'stations need'} you now` : 'You are on standby'}</h1><p>${red.length ? 'Pick one and head over.' : 'We will alert you when a station needs cover.'}</p></header>
+    <section class="pad">${red.length > 0 && html`<h2 class="sub">Unmanned now</h2><ul class="list">${red.map(n => html`<${Row} n=${n} />`)}</ul>`}
+    ${one.length > 0 && html`<h2 class="sub">One person on a break</h2><ul class="list">${one.map(n => html`<${Row} n=${n} />`)}</ul>`}
+    ${!need.length && html`<${Empty} title="Every station is covered">Nothing to do right now. Keep your phone close.</${Empty}>`}</section></div>`;
+}
+const StationList = ({ area, onPick }) => html`<ul class="list">${STATIONS.filter(s => !area || s.area === area).map(s => { const st = status(s.id), n = onAt(s.id).length; return html`<li key=${s.id}><button type="button" class="row" onClick=${() => onPick(s.id)}><${Plate} id=${s.id} tone=${st} /><span class="rt"><b>${s.short}</b><small>${st === 'none' ? 'No duty needed' : n ? `${n} of 2 here` : 'Unmanned'}</small></span><${Icon} n="chevron-right" /></button></li>`; })}</ul>`;
+function StationSheet({ id }) {
+  const st = status(id), all = dutyAt(id).filter(d => d.status !== 'off'), me = S.me, d = me.role === 'sdp' && myDuty();
+  return html`<div class="shead"><${Plate} id=${id} size="lg" tone=${st} /><div><h2>${ST[id].name}</h2><p class="soft">${AREA[ST[id].area]}, ${st === 'ok' ? 'manned' : st === 'bad' ? 'unmanned' : 'no duty needed'}</p></div></div>
+    ${all.map(m => html`<div class="mate" key=${m.id}><i class=${m.status === 'on' ? 'ok' : m.status === 'coming' ? 'warn' : 'bad'}></i><span><b>${m.name}</b><small>${m.status === 'on' ? `Here since ${fmtTime(m.since)}` : m.status === 'coming' ? 'On the way' : `Left at ${fmtTime(m.since)}`}</small></span></div>`)}
+    ${!all.length && st !== 'none' && html`<p class="none">No one has checked in here today.</p>`}
+    ${me.role === 'sdp' && me.group === 'reserve' && st === 'bad' && !(d && d.stationId) && html`<${Btn} kind="main wide" onClick=${() => { act.cover(id); goTab('duty'); }}>Cover this station</${Btn}>`}
+    <h3>Script</h3><div class="script">${(infoDoc('scripts').text || {})[id] || 'No script added yet.'}</div>`;
+}
+function MapTab() {
+  const [zone, setZone] = useZone(S.me.group === 'public' ? 'public' : S.me.role === 'sdp' ? 'tech' : 'public'), show = id => openSheet(StationSheet, { props: { id }, label: 'Station' });
+  return html`<section class="pad"><h1>The stall right now</h1><${MapBlock} zone=${zone} onZone=${setZone} onPick=${show} /><${StationList} area=${zone} onPick=${show} /></section>`;
+}
+
+/* ---------- rooms ---------- */
+function Rooms({ inner }) {
+  const core = S.me.role === 'core', days = dayList(), [day, setDay] = useState(today()), cols = ROOMS.filter(r => core || !r.core).map(r => ({ ...r, name: r.name.replace('Meeting ', ''), sub: `${r.seats} seats` }));
+  return html`<section class=${inner ? '' : 'pad'}>${!inner && html`<h1>Meeting rooms</h1><p class="lead">Tap a free time to book it.</p>`}<${DayPick} value=${day} onChange=${setDay} days=${days} />
+    <${DayGrid} cols=${cols} day=${day} items=${bookings('room', day)} colOf=${b => b.res} mine=${b => b.byNtid === S.me.ntid} onFree=${(c, m) => openSheet(BookRoom, { props: { room: c.id, day, start: m }, label: 'Book a room' })} onItem=${b => openSheet(BookingSheet, { props: { bid: b.bid, res: b.res }, label: 'Booking' })} />
+    ${!core && html`<p class="hint left">The Media Room is booked by the core team.</p>`}</section>`;
+}
+const durItems = max => [30, 60, 90, 120, 180].filter(d => d <= max).map(d => [d, d < 60 ? `${d} min` : d % 60 ? `${Math.floor(d / 60)} h 30` : `${d / 60} h`]);
+const claimErr = e => e.message === 'taken' ? 'Someone just booked that time. Pick another.' : e.message === 'offline' ? 'You are offline. Booking needs a connection.' : 'That did not save. Try again.';
+function BookRoom({ room, day, start }) {
+  const max = freeUntil([room], day, start) - start, [dur, setDur] = useState(Math.min(30, max) || 30), [d, setD] = useState({ title: '', who: '' }), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  const go = async e => { e.preventDefault(); if (!d.title.trim()) return setErr('Say what the meeting is about.'); setBusy(true); try { await act.bookRoom(room, { day, start, end: start + dur, title: d.title.trim(), who: d.who.trim() }); closeSheet(); say(`${ROOM[room].name} is yours`, 'ok'); } catch (x) { setErr(claimErr(x)); setBusy(false); } };
+  return html`<form onSubmit=${go}><h2>${ROOM[room].name}</h2><p class="soft">${fmtDay(day)}, from ${fmtMin(start)}. ${ROOM[room].seats} seats.</p>
+    <div class="field"><span>How long?</span><${Chips} label="Duration" value=${dur} onChange=${setDur} items=${durItems(max)} /></div>
+    <${Field} id="bt" label="What is it for?" value=${d.title} onInput=${e => { setD({ ...d, title: e.target.value }); setErr(''); }} /><${Field} id="bw" label="Customer or company (optional)" value=${d.who} onInput=${e => setD({ ...d, who: e.target.value })} />
+    ${err && html`<p class="err" role="alert">${err}</p>`}<button class="btn main wide" disabled=${busy} type="submit"><span>Book until ${fmtMin(start + dur)}</span></button></form>`;
+}
+function BookingSheet({ bid, res }) {
+  const b = [...bookings('room'), ...bookings('leader')].find(x => x.bid === bid && x.res === res); if (!b) return html`<p class="none">This booking was cancelled.</p>`;
+  const lead = b.kind === 'leader', can = S.me.role === 'core' || b.byNtid === S.me.ntid, linked = S.slots.some(x => x.bid === bid && x.kind !== b.kind);
+  return html`<h2>${b.title || b.type}</h2><p class="soft">${lead ? b.leaderName : ROOM[b.res].name}</p>
+    <dl class="dl"><dt>When</dt><dd>${fmtDay(b.day)}, ${fmtMin(b.start)} to ${fmtMin(b.end)}</dd>${b.who && html`<dt>With</dt><dd>${b.who}</dd>`}${b.place && html`<dt>Where</dt><dd>${b.place}</dd>`}${b.note && html`<dt>Note</dt><dd>${b.note}</dd>`}<dt>Booked by</dt><dd>${b.byName}</dd>${lead && html`<dt>Confirmed</dt><dd>${b.ack ? `Yes, at ${fmtTime(b.ack)}` : 'Not yet'}</dd>`}</dl>
+    ${can && html`<${Twice} label="Cancel booking" again="Tap again to cancel it" onClick=${async () => { closeSheet(); await act.cancel(b, linked); say('Booking cancelled'); }} />${linked && html`<p class="hint">This also frees the ${lead ? 'room' : 'leadership slot'} booked with it.</p>`}`}`;
+}
+
+/* ---------- core team ---------- */
+function NowTab() {
+  const [zone, setZone] = useZone('public'), red = STATIONS.filter(s => status(s.id) === 'bad'), need = needsCover(), live = S.sessions.filter(s => !s.end && s.day === today()), duty = STATIONS.filter(s => !isOff(s.id)), seen = S.sessions.filter(s => s.day === today());
+  const res = S.duty.filter(d => d.day === today() && d.group === 'reserve' && !d.stationId).length, show = id => openSheet(StationSheet, { props: { id }, label: 'Station' });
+  const next = bookings('leader', today()).filter(b => b.end > minsNow()).slice(0, 3);
+  return html`<div class="now"><header class=${cls('band', red.length && 'alarm')}><small>${dayName(today())}, ${fmtTime(now())}</small><h1>${red.length ? `${red.length} ${red.length === 1 ? 'station is' : 'stations are'} unmanned` : 'Every station is manned'}</h1>
+      <div class="nums"><button type="button" onClick=${() => goTab('sessions')}><b>${live.length}</b>live now</button><button type="button" onClick=${() => goTab('report')}><b>${seen.length}</b>customers today</button><span><b>${duty.length - red.length}/${duty.length}</b>manned</span><span><b>${res}</b>in reserve</span></div></header>
+    <section class="pad cols"><div><${MapBlock} zone=${zone} onZone=${setZone} onPick=${show} /></div><div>
+      ${need.length > 0 && html`<h2 class="sub">Needs attention</h2><ul class="list">${need.slice(0, 8).map(n => html`<li key=${n.s.id}><button type="button" class="row" onClick=${() => show(n.s.id)}><${Plate} id=${n.s.id} tone=${n.on ? 'warn' : 'bad'} /><span class="rt"><b>${n.s.short}</b><small>${n.on ? `1 of 2 here, ${firstName(n.out[0].name)} left at ${fmtTime(n.since)}` : n.since ? `Empty since ${fmtTime(n.since)}` : 'No one checked in yet'}${n.coming.length ? `. ${firstName(n.coming[0].name)} is on the way` : ''}</small></span><${Icon} n="chevron-right" /></button></li>`)}</ul>${need.length > 8 && html`<p class="hint left">And ${need.length - 8} more on the map.</p>`}`}
+      ${live.length > 0 && html`<h2 class="sub">With customers now</h2><ul class="list">${live.map(s => { const v = visitList(s), l = v[v.length - 1]; return html`<li key=${s.id}><button type="button" class="row" onClick=${() => openSheet(SessionSheet, { props: { id: s.id }, tall: true, label: 'Session' })}>${l ? html`<${Plate} id=${l.id} tone="vis" />` : html`<span class="av"><${Icon} n="footprints" /></span>`}<span class="rt"><b>${s.customer}</b><small>${s.company}, with ${s.salesName}</small></span><small>${fmtDur(now() - s.start)}</small></button></li>`; })}</ul>`}
+      ${next.length > 0 && html`<h2 class="sub">Leadership, coming up</h2><ul class="list">${next.map(b => html`<li key=${b.bid + b.res}><button type="button" class="row" onClick=${() => openSheet(BookingSheet, { props: { bid: b.bid, res: b.res }, label: 'Booking' })}><span class="when">${fmtMin(b.start)}</span><span class="rt"><b>${b.leaderName}</b><small>${b.who}</small></span><small class=${b.ack ? 'yes' : 'todo'}>${b.ack ? 'Confirmed' : 'Waiting'}</small></button></li>`)}</ul>`}
+    </div></section></div>`;
+}
+function ScheduleTab() {
+  const [v, setV] = useState('lead'), [day, setDay] = useState(today());
+  const cols = S.leaders.map(l => ({ id: 'L-' + l.id, lid: l.id, name: l.name, sub: l.title }));
+  const block = (lid, m) => openSheet(BlockSheet, { props: { lid, day, start: m }, label: 'Block time' });
+  return html`<section class="pad"><h1>Schedule</h1><${Seg} label="Schedule" value=${v} onChange=${setV} items=${[['lead', 'Leadership'], ['rooms', 'Rooms']]} />
+    ${v === 'rooms' ? html`<${Rooms} inner />` : html`<${DayPick} value=${day} onChange=${setDay} />
+      ${cols.length ? html`<${DayGrid} cols=${cols} day=${day} items=${bookings('leader', day)} colOf=${b => b.res} mine=${() => true} onFree=${(c, m) => block(c.lid, m)} onItem=${b => openSheet(BookingSheet, { props: { bid: b.bid, res: b.res }, label: 'Booking' })} /><p class="hint left">A tick means the leader has confirmed.</p>
+        <div class="dock"><${Btn} kind="main wide" icon="plus" onClick=${() => block(null, Math.max(settings().open * 60, day === today() ? Math.ceil(minsNow() / 30) * 30 : 0))}>Block time</${Btn}></div>`
+        : html`<${Empty} title="No leaders added yet">Add your leaders in Set-up, then block time for them here.</${Empty}><${Btn} kind="main wide" onClick=${() => goTab('setup')}>Open Set-up</${Btn}>`}`}</section>`;
+}
+function BlockSheet({ lid, day: d0, start: s0 }) {
+  const [who, setWho] = useState(lid ? [lid] : []), [day, setDay] = useState(d0), [start, setStart] = useState(Math.min(s0, settings().close * 60 - 30)), [dur, setDur] = useState(30), [type, setType] = useState('Customer meeting'), [place, setPlace] = useState('Stall floor'), [f, setF] = useState({ who: '', note: '' }), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  const room = ROOMS.find(r => r.name === place), ids = [...who.map(x => 'L-' + x), ...(room ? [room.id] : [])], max = Math.max(0, freeUntil(ids, day, start) - start), times = Array.from({ length: (settings().close - settings().open) * 2 }, (_, i) => settings().open * 60 + i * 30);
+  const go = async e => {
+    e.preventDefault();
+    if (!who.length) return setErr('Choose at least one leader.'); if (!f.who.trim()) return setErr('Say who they are meeting.');
+    if (max < dur) return setErr(max ? `Only ${max} minutes are free from ${fmtMin(start)}.` : `${room && freeUntil([room.id], day, start) === start ? place : 'This leader'} is already booked at ${fmtMin(start)}.`);
+    setBusy(true);
+    try { await act.blockLeaders(S.leaders.filter(l => who.includes(l.id)), { day, start, end: start + dur, type, title: type, who: f.who.trim(), place, note: f.note.trim() }, room && room.id); closeSheet(); say('Time blocked. Leadership has been told', 'ok'); } catch (x) { setErr(claimErr(x)); setBusy(false); }
+  };
+  const set = fn => v => { fn(v); setErr(''); };
+  return html`<form onSubmit=${go}><h2>Block leadership time</h2>
+    <div class="field"><span>Who?</span><${Chips} multi label="Leaders" value=${who} onChange=${set(setWho)} items=${S.leaders.map(l => [l.id, l.name])} /></div>
+    <div class="field"><span>What for?</span><${Chips} label="Purpose" value=${type} onChange=${setType} items=${['Customer meeting', 'Media interaction', 'Other'].map(x => [x, x])} /></div>
+    <${Field} id="kw" label=${type === 'Media interaction' ? 'Which media?' : 'Meeting with'} value=${f.who} onInput=${e => { setF({ ...f, who: e.target.value }); setErr(''); }} />
+    <div class="two"><label class="field" for="kd"><span>Day</span><select id="kd" value=${day} onChange=${e => set(setDay)(e.target.value)}>${dayList().filter(d => d >= today()).map(d => html`<option value=${d}>${fmtDay(d)}</option>`)}</select></label>
+      <label class="field" for="ks"><span>Start</span><select id="ks" value=${start} onChange=${e => set(setStart)(+e.target.value)}>${times.map(t => html`<option value=${t}>${fmtMin(t)}</option>`)}</select></label></div>
+    <div class="field"><span>How long?</span><${Chips} label="Duration" value=${dur} onChange=${set(setDur)} items=${durItems(120)} /></div>
+    <div class="field"><span>Where?</span><${Chips} label="Place" value=${place} onChange=${set(setPlace)} items=${['Stall floor', ...ROOMS.map(r => r.name)].map(x => [x, x])} />${room && html`<small>${room.name} will be held for the same time.</small>`}</div>
+    <${Field} id="kn" label="Note for the leader (optional)" value=${f.note} onInput=${e => setF({ ...f, note: e.target.value })} />
+    ${err && html`<p class="err" role="alert">${err}</p>`}<button class="btn main wide" disabled=${busy} type="submit"><${Icon} n="bell" /><span>Block time and notify</span></button></form>`;
+}
+
+/* ---------- day report ---------- */
+function gapsFor(day) {
+  const out = {}, end = day === today() ? now() : dayDate(day).getTime() + settings().close * 36e5;
+  STATIONS.forEach(s => {
+    const log = S.dutyLog.filter(l => l.day === day && l.stationId === s.id).sort((a, b) => a.at - b.at); let open = null, tot = 0, n = 0;
+    log.forEach(l => { if (l.kind === 'out' && l.left === 0 && open == null) { open = l.at; n++; } else if (l.kind === 'in' && open != null) { tot += l.at - open; open = null; } });
+    if (open != null) tot += Math.max(0, end - open);
+    if (n) out[s.id] = { ms: tot, n };
+  });
+  return out;
+}
+function dayStats(day) {
+  const ss = S.sessions.filter(s => s.day === day), by = {};
+  ss.forEach(s => visitList(s).forEach(v => { const b = by[v.id] = by[v.id] || { n: 0, r: [] }; b.n++; if (v.r && v.r.interest) b.r.push(v.r.interest); }));
+  const hrs = {}; for (let h = settings().open; h < settings().close; h++) hrs[h] = 0; ss.forEach(s => { const h = new Date(s.start).getHours(); hrs[h] = (hrs[h] || 0) + 1; });
+  const done = ss.filter(s => s.end);
+  return { ss, by: Object.entries(by).map(([id, b]) => ({ id, n: b.n, a: avg(b.r) })).sort((a, b) => b.n - a.n || b.a - a.a), hrs, stops: ss.reduce((a, s) => a + s.stationIds.length, 0), mins: avg(done.map(s => (s.end - s.start) / 6e4)), hot: ss.filter(s => sessScore(s) >= 4).sort((a, b) => sessScore(b) - sessScore(a)), gaps: gapsFor(day) };
+}
+function ReportTab() {
+  const days = dayList().filter(d => d <= today()), [day, setDay] = useState(today()), [all, setAll] = useState(false), r = dayStats(day), top = r.by[0], maxS = top ? top.n : 1, maxH = Math.max(1, ...Object.values(r.hrs)), gaps = Object.entries(r.gaps).sort((a, b) => b[1].ms - a[1].ms), rooms = bookings('room', day), lead = bookings('leader', day);
+  const unseen = STATIONS.filter(s => !r.by.some(b => b.id === s.id)), bars = all ? r.by : r.by.slice(0, 8);
+  return html`<div class="report"><header class="band"><small>${dayName(day)}, ${fmtDay(day, { weekday: 'long', day: 'numeric', month: 'long' })}</small>
+      <h1>${r.ss.length ? `${r.ss.length} ${r.ss.length === 1 ? 'customer' : 'customers'} made ${r.stops} station ${r.stops === 1 ? 'visit' : 'visits'}` : 'No customers yet'}</h1>${top && html`<p>${stName(top.id)} was the busiest, with ${top.n} ${top.n === 1 ? 'visit' : 'visits'}.</p>`}</header>
+    <section class="pad">${days.length > 1 && html`<${DayPick} value=${day} onChange=${setDay} days=${days} />`}
+    ${!r.ss.length ? html`<${Empty} title="Nothing to report yet">The report fills up as customer sessions come in.</${Empty}>` : html`
+      <div class="kpis"><div><b>${r.hot.length}</b><span>hot leads</span></div><div><b>${r.mins ? Math.round(r.mins) : 0}</b><span>minutes per visit</span></div><div><b>${(r.stops / r.ss.length).toFixed(1)}</b><span>stops per customer</span></div><div><b>${avg(r.by.filter(b => b.a).map(b => b.a)) ? avg(r.by.filter(b => b.a).map(b => b.a)).toFixed(1) : '0'}</b><span>average interest</span></div></div>
+      <div class="cols"><div><h2>Visits by station</h2><p class="soft">The number on the right is average interest, out of 5.</p><ul class="bars">${bars.map(b => html`<li key=${b.id}><${Plate} id=${b.id} size="sm" /><span class="bn">${ST[b.id].short}</span><span class="bt"><i style=${`width:${b.n / maxS * 100}%`}></i><em>${b.n}</em></span><b>${b.a ? b.a.toFixed(1) : ''}</b></li>`)}</ul>
+        ${r.by.length > 8 && html`<button type="button" class="link" onClick=${() => setAll(!all)}>${all ? 'Show fewer' : `Show all ${r.by.length}`}</button>`}${unseen.length > 0 && html`<p class="hint left">Not visited: ${unseen.map(s => s.short).join(', ')}.</p>`}</div>
+      <div><h2>Customers by hour</h2><div class="hours" role="img" aria-label=${Object.entries(r.hrs).map(([h, n]) => `${fmtMin(h * 60)}: ${n}`).join(', ')}>${Object.entries(r.hrs).map(([h, n]) => html`<div key=${h}><em>${n || ''}</em><i style=${`height:${n / maxH * 100}%`}></i><small>${h % 12 || 12}</small></div>`)}</div>
+        <h2>Hot leads to follow up</h2>${r.hot.length ? html`<ul class="list">${r.hot.map(s => html`<li key=${s.id}><button type="button" class="row" onClick=${() => openSheet(SessionSheet, { props: { id: s.id }, tall: true, label: 'Session' })}><span class="rt"><b>${s.customer}</b><small>${s.company}, with ${s.salesName}</small></span><${Heat} v=${sessScore(s)} /></button></li>`)}</ul>` : html`<p class="none">No session scored 4 or more yet.</p>`}
+        <h2>Stall duty</h2>${gaps.length ? html`<ul class="list">${gaps.map(([id, g]) => html`<li key=${id}><div class="row"><${Plate} id=${id} tone="bad" /><span class="rt"><b>${ST[id].short}</b><small>Unmanned ${g.n === 1 ? 'once' : `${g.n} times`}</small></span><b>${fmtDur(g.ms)}</b></div></li>`)}</ul>` : html`<p class="none">No station was left unmanned.</p>`}
+        <h2>Rooms and leadership</h2><p>${rooms.length} room ${rooms.length === 1 ? 'booking' : 'bookings'}, ${fmtDur(rooms.reduce((a, b) => a + b.end - b.start, 0) * 6e4)} in total. ${lead.length} leadership ${lead.length === 1 ? 'slot' : 'slots'}, ${lead.filter(b => b.ack).length} confirmed.</p></div></div>
+      <div class="pair"><${Btn} kind="main" icon="download" onClick=${() => exportDay(day, r.ss)}>Download for Excel</${Btn}></div>`}</section></div>`;
+}
+const csv = rows => '\ufeff' + rows.map(r => r.map(x => { let v = x == null ? '' : String(x); if (/^[=+\-@\t]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }).join(',')).join('\r\n');
+async function saveFile(name, text) {
+  const d = window.claude && claude.use ? await claude.use('downloads').catch(() => null) : null;
+  if (d) { try { await d.save({ filename: name, data: new Blob([text], { type: 'text/csv' }) }); } catch (e) { say('The file was not saved.'); } return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+function exportDay(day, ss) {
+  const rows = [['Date', 'Customer', 'Role', 'Company', 'VIP', 'Sales colleague', 'Start', 'End', 'Station', 'Visited at', ...QUESTIONS.map(q => q.short), 'Session score', 'Lead', 'Sales notes', 'SDP inputs']];
+  ss.slice().sort((a, b) => a.start - b.start).forEach(s => {
+    const v = visitList(s), sn = S.salesNotes.filter(n => n.sessionId === s.id).map(n => n.text).join(' | '), sc = sessScore(s);
+    (v.length ? v : [null]).forEach(x => rows.push([day, s.customer, s.title, s.company, s.vip ? 'Yes' : '', s.salesName, fmtTime(s.start), s.end ? fmtTime(s.end) : 'Live', x ? stName(x.id) : '', x ? fmtTime(x.at) : '', ...QUESTIONS.map(q => x && x.r ? x.r[q.id] : ''), sc ? sc.toFixed(1) : '', heat(sc) || '', sn, x ? S.sdpNotes.filter(n => n.sessionId === s.id && n.stationId === x.id).map(n => n.text).join(' | ') : '']));
+  });
+  saveFile(`BMGE 2027 ${dayName(day)} ${day}.csv`, csv(rows));
+}
+
+/* ---------- leadership ---------- */
+function LeaderTab() {
+  const all = bookings('leader').filter(b => b.day >= today()), nowM = minsNow(), up = all.filter(b => b.day > today() || b.end > nowM), n = up[0], days = [...new Set(up.map(b => b.day))];
+  const away = n && (n.day === today() ? (n.start > nowM ? `In ${fmtDur((n.start - nowM) * 6e4)}` : 'Happening now') : fmtDay(n.day));
+  const Yes = ({ b, big }) => b.ack ? html`<span class="yes"><${Icon} n="circle-check" s=${18} />Confirmed</span>` : html`<${Btn} kind=${big ? 'light' : 'main sm'} icon="check" onClick=${() => { act.ack(b); say('Thank you. The core team can see this', 'ok'); }}>${big ? "I'll be there" : 'Confirm'}</${Btn}>`;
+  return html`<div class="leader"><header class="band">${n ? html`<small>${away}</small><h1>${n.who}</h1><p>${n.type}, ${fmtMin(n.start)} to ${fmtMin(n.end)}<br />${n.place}</p>${n.note && html`<p>${n.note}</p>`}<${Yes} b=${n} big />` : html`<small>${S.me.name}</small><h1>Nothing booked right now</h1><p>We will alert you when the core team blocks time.</p>`}</header>
+    <section class="pad">${days.map(d => html`<div key=${d}><h2 class="sub">${d === today() ? 'Today' : dayName(d)}, ${fmtDay(d)}</h2><ul class="list">${up.filter(b => b.day === d).map(b => html`<li key=${b.bid}><div class="row"><span class="when">${fmtMin(b.start)}</span><span class="rt"><b>${b.who}</b><small>${b.type}, ${b.place}</small></span><${Yes} b=${b} /></div></li>`)}</ul></div>`)}</section></div>`;
+}
+
+/* ---------- info, for everyone ---------- */
+function InfoTab() {
+  const [v, setV] = useState('agenda'), [day, setDay] = useState(eventDays().includes(today()) ? today() : eventDays()[0]), [q, setQ] = useState(''), core = S.me.role === 'core';
+  const a = infoDoc('agenda'), b = infoDoc('basics'), s = infoDoc('scripts'), items = ((a.days || {})[day] || []), d = { agenda: a, basics: b, scripts: s }[v];
+  const next = day === today() ? items.filter(i => i.t > pad(Math.floor(minsNow() / 60)) + ':' + pad(minsNow() % 60))[0] : null;
+  const t = q.trim().toLowerCase(), list = STATIONS.filter(x => !t || `${x.code} ${x.name}`.toLowerCase().includes(t));
+  const edit = (view, props) => openSheet(view, { props, tall: true, label: 'Edit' });
+  return html`<section class="pad"><h1>Info</h1><${Seg} label="Info" value=${v} onChange=${setV} items=${[['agenda', 'Agenda'], ['scripts', 'Scripts'], ['basics', 'Event']]} />
+    ${d.sample && html`<p class="sample">Sample text. ${core ? 'Tap the pencil to add your own.' : 'The core team will replace it before the show.'}</p>`}
+    ${v === 'agenda' && html`<${DayPick} value=${day} onChange=${setDay} days=${eventDays()} /><ol class="agenda">${items.map((i, k) => html`<li key=${k} class=${next === i && 'next'}><time>${fmtMin(+i.t.slice(0, 2) * 60 + +i.t.slice(3))}</time><div><b>${i.x}</b><small>${i.w}</small></div>${next === i && html`<em>Next</em>`}</li>`)}</ol>${!items.length && html`<p class="none">Nothing planned for this day yet.</p>`}${core && html`<${Btn} kind="soft wide" icon="pencil" onClick=${() => edit(EditAgenda, { day })}>Edit ${fmtDay(day)}</${Btn}>`}`}
+    ${v === 'scripts' && html`<label class="search" for="iq"><${Icon} n="search" /><span class="sr">Search stations</span><input id="iq" type="search" placeholder="Station name or number" value=${q} onInput=${e => setQ(e.target.value)} /></label>
+      <div class="scripts">${list.map(x => html`<details key=${x.id}><summary><${Plate} id=${x.id} /><b>${x.short}</b><${Icon} n="chevron-right" /></summary><div class="script">${(s.text || {})[x.id] || 'No script added yet.'}</div>${core && html`<${Btn} kind="soft sm" icon="pencil" onClick=${() => edit(EditScript, { id: x.id })}>Edit script</${Btn}>`}</details>`)}</div>`}
+    ${v === 'basics' && html`<dl class="dl big">${(b.items || []).map(i => html`<dt>${i.k}</dt><dd>${i.v}</dd>`)}</dl>${!(b.items || []).length && html`<p class="none">Nothing here yet.</p>`}${core && html`<${Btn} kind="soft wide" icon="pencil" onClick=${() => edit(EditBasics, {})}>Edit event info</${Btn}>`}`}
+  </section>`;
+}
+function EditAgenda({ day }) {
+  const doc = infoDoc('agenda'), [v, setV] = useState(((doc.days || {})[day] || []).map(i => [i.t, i.x, i.w].filter(Boolean).join(' | ')).join('\n')), [err, setErr] = useState('');
+  const save = () => { const items = []; for (const l of v.split('\n').map(x => x.trim()).filter(Boolean)) { const [t, x, w] = l.split('|').map(y => y.trim()), m = /^(\d{1,2})[:.](\d{2})$/.exec(t); if (!m || +m[1] > 23 || +m[2] > 59 || !x) return setErr(`Check this line: "${l}"`); items.push({ t: pad(+m[1]) + ':' + m[2], x, w: w || '' }); } items.sort((a, b) => a.t.localeCompare(b.t)); const { id, sample, ...rest } = doc; act.info('agenda', { ...rest, sample: false, days: { ...(doc.days || {}), [day]: items } }); closeSheet(); say('Agenda saved', 'ok'); };
+  return html`<h2>Agenda, ${fmtDay(day)}</h2><p class="soft">One line for each item: time | what | where. Use 24-hour time, such as 14:30.</p><label class="field" for="ea"><span class="sr">Agenda</span><textarea id="ea" rows="12" value=${v} onInput=${e => { setV(e.target.value); setErr(''); }}></textarea></label>${err && html`<p class="err" role="alert">${err}</p>`}<${Btn} kind="main wide" onClick=${save}>Save agenda</${Btn}>`;
+}
+function EditScript({ id }) {
+  const doc = infoDoc('scripts'), [v, setV] = useState((doc.text || {})[id] || '');
+  return html`<h2>${stName(id)}</h2><label class="field" for="es"><span>Script</span><textarea id="es" rows="12" value=${v} onInput=${e => setV(e.target.value)}></textarea></label><${Btn} kind="main wide" onClick=${() => { act.info('scripts', { sample: false, text: { ...(doc.text || {}), [id]: v.trim() } }); closeSheet(); say('Script saved', 'ok'); }}>Save script</${Btn}>`;
+}
+function EditBasics() {
+  const doc = infoDoc('basics'), [v, setV] = useState((doc.items || SAMPLE_BASICS).map(i => `${i.k}: ${i.v}`).join('\n'));
+  return html`<h2>Event info</h2><p class="soft">One line for each fact: heading, a colon, then the text.</p><label class="field" for="eb"><span class="sr">Event info</span><textarea id="eb" rows="12" value=${v} onInput=${e => setV(e.target.value)}></textarea></label><${Btn} kind="main wide" onClick=${() => { act.info('basics', { sample: false, items: v.split('\n').filter(l => l.trim()).map(l => { const i = l.indexOf(':'); return i < 0 ? { k: l.trim(), v: '' } : { k: l.slice(0, i).trim(), v: l.slice(i + 1).trim() }; }) }); closeSheet(); say('Event info saved', 'ok'); }}>Save event info</${Btn}>`;
+}
+
+/* ---------- set-up, core team only ---------- */
+async function readXlsx(file) { // small reader for .xlsx, no outside library
+  const buf = await file.arrayBuffer(), dv = new DataView(buf), dec = new TextDecoder(); let e = buf.byteLength - 22;
+  while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) throw new Error('zip');
+  const files = {}; let p = dv.getUint32(e + 16, true);
+  for (let i = dv.getUint16(e + 10, true); i > 0; i--) { const n = dv.getUint16(p + 28, true); files[dec.decode(new Uint8Array(buf, p + 46, n))] = { m: dv.getUint16(p + 10, true), c: dv.getUint32(p + 20, true), o: dv.getUint32(p + 42, true) }; p += 46 + n + dv.getUint16(p + 30, true) + dv.getUint16(p + 32, true); }
+  const xml = async name => { const f = files[name]; if (!f) return null; const o = f.o + 30 + dv.getUint16(f.o + 26, true) + dv.getUint16(f.o + 28, true), raw = new Uint8Array(buf, o, f.c); const t = f.m ? await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text() : dec.decode(raw); return new DOMParser().parseFromString(t, 'text/xml'); };
+  const all = (n, t) => [...n.getElementsByTagNameNS('*', t)], ss = await xml('xl/sharedStrings.xml'), str = ss ? all(ss, 'si').map(si => all(si, 't').map(t => t.textContent).join('')) : [];
+  const name = Object.keys(files).filter(f => /^xl\/worksheets\/sheet\d+\.xml$/.test(f)).sort((a, b) => parseInt(a.match(/\d+/)[0]) - parseInt(b.match(/\d+/)[0]))[0], sh = await xml(name);
+  return all(sh, 'row').map(r => { const out = []; all(r, 'c').forEach(c => { const col = (c.getAttribute('r') || '').replace(/\d/g, '').split('').reduce((a, x) => a * 26 + x.charCodeAt(0) - 64, 0) - 1, v = all(c, 'v')[0], t = c.getAttribute('t'); out[col < 0 ? out.length : col] = t === 's' ? str[+v.textContent] : t === 'inlineStr' ? all(c, 't').map(x => x.textContent).join('') : v ? v.textContent : ''; }); return Array.from(out, x => x == null ? '' : String(x).trim()); });
+}
+function parseText(t) {
+  const sep = (t.split('\n')[0].match(/\t/g) || []).length ? '\t' : (t.split('\n')[0].match(/;/g) || []).length > (t.split('\n')[0].match(/,/g) || []).length ? ';' : ',', rows = [[]]; let cell = '', q = false;
+  t = t.replace(/^\ufeff/, '');
+  for (let i = 0; i < t.length; i++) { const c = t[i]; if (q) { if (c === '"') { if (t[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; } else if (c === '"' && !cell) q = true; else if (c === sep) { rows[rows.length - 1].push(cell.trim()); cell = ''; } else if (c === '\n') { rows[rows.length - 1].push(cell.trim()); cell = ''; rows.push([]); } else if (c !== '\r') cell += c; }
+  rows[rows.length - 1].push(cell.trim()); return rows;
+}
+function toDay(v) {
+  if (!v) return null; v = String(v).trim(); const days = eventDays(); let m;
+  if ((m = /^day\s*(\d+)$/i.exec(v))) return days[+m[1] - 1] || null;
+  if (/^\d{5}(\.\d+)?$/.test(v)) { const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(+v) * 864e5); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`; }
+  if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(v))) return `${m[1]}-${pad(m[2])}-${pad(m[3])}`;
+  if ((m = /^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{2,4})$/.exec(v))) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${pad(m[2])}-${pad(m[1])}`;
+  if ((m = /^(\d{1,2})(st|nd|rd|th)?\s*feb/i.exec(v)) || (m = /^feb\w*\s*(\d{1,2})/i.exec(v))) return days.find(d => +d.slice(8) === +m[1]) || null;
+  return null;
+}
+function toCustomers(rows) {
+  rows = rows.filter(r => r.some(Boolean)); if (!rows.length) return [];
+  const want = { name: /^(customer|visitor|guest|contact|full)?\s*name|^customer$|^visitor$|^guest$/i, company: /company|organi[sz]ation|^oem$|account/i, title: /designation|title|position|^role$/i, hostNtid: /ntid/i, hostName: /sales|host|owner|bosch/i, day: /day|date|visit/i, vip: /vip|priority/i }, head = rows[0], map = {};
+  Object.entries(want).forEach(([k, re]) => { const i = head.findIndex((h, j) => re.test(h) && !Object.values(map).includes(j)); if (i >= 0) map[k] = i; });
+  const body = map.name == null ? rows : rows.slice(1); if (map.name == null) Object.assign(map, { name: 0, company: 1, title: 2, hostName: 3, day: 4 });
+  const g = (r, k) => map[k] == null ? '' : (r[map[k]] || '');
+  return body.filter(r => g(r, 'name')).map(r => ({ name: g(r, 'name'), company: g(r, 'company'), title: g(r, 'title'), hostNtid: cleanId(g(r, 'hostNtid')), hostName: g(r, 'hostName'), day: toDay(g(r, 'day')), vip: /^(y|yes|true|1|vip|x)$/i.test(g(r, 'vip')) }));
+}
+function ImportSheet() {
+  const [rows, setRows] = useState(null), [txt, setTxt] = useState(''), [err, setErr] = useState('');
+  const file = async e => { const f = e.target.files[0]; if (!f) return; setErr(''); try { const r = toCustomers(/\.xlsx$/i.test(f.name) ? await readXlsx(f) : parseText(await f.text())); if (!r.length) setErr('No names found. The first row should hold the column headings.'); else setRows(r); } catch (x) { setErr('Could not read that file. Save it as .xlsx or .csv and try again.'); } };
+  const have = new Set(S.customers.map(c => `${c.name}|${c.company}`.toLowerCase())), fresh = rows && rows.filter(r => !have.has(`${r.name}|${r.company}`.toLowerCase()));
+  if (rows) return html`<h2>${fresh.length} new ${fresh.length === 1 ? 'customer' : 'customers'}</h2>${rows.length > fresh.length && html`<p class="soft">${rows.length - fresh.length} already on the list will be skipped.</p>`}<ul class="list">${fresh.slice(0, 6).map((r, i) => html`<li key=${i}><div class="row"><span class="rt"><b>${r.name}${r.vip && html`<em class="vip">VIP</em>`}</b><small>${[r.company, r.hostName, r.day && fmtDay(r.day)].filter(Boolean).join(', ')}</small></span></div></li>`)}</ul>${fresh.length > 6 && html`<p class="hint left">And ${fresh.length - 6} more.</p>`}<${Btn} kind="main wide" disabled=${!fresh.length} onClick=${async () => { closeSheet(); await act.importCustomers(fresh); say(`${fresh.length} customers added`, 'ok'); }}>Add to the list</${Btn}><button type="button" class="link" onClick=${() => setRows(null)}>Choose another file</button>`;
+  return html`<h2>Add customers</h2><p class="soft">Use an Excel or CSV file with these columns: Name, Company, Designation, Sales name, NTID, Date, VIP. Only Name is required.</p>
+    <label class="btn soft wide filebtn" for="cf"><${Icon} n="upload" /><span>Choose a file</span><input id="cf" type="file" accept=".xlsx,.csv,text/csv" onChange=${file} /></label>
+    <label class="field" for="cp"><span>Or paste rows copied from Excel</span><textarea id="cp" rows="5" value=${txt} onInput=${e => setTxt(e.target.value)}></textarea></label>${err && html`<p class="err" role="alert">${err}</p>`}
+    <${Btn} kind="main wide" disabled=${!txt.trim()} onClick=${() => { const r = toCustomers(parseText(txt)); r.length ? setRows(r) : setErr('No names found in that text.'); }}>Check the rows</${Btn}><button type="button" class="link" onClick=${() => saveFile('Customer list template.csv', csv([['Name', 'Company', 'Designation', 'Sales name', 'NTID', 'Date', 'VIP'], ['', '', '', '', '', '2027-02-04', 'No']]))}>Download an empty template</button>`;
+}
+function SetupTab() {
+  const s = settings(), [q, setQ] = useState(''), [l, setL] = useState({ name: '', title: '', ntid: '' }), [ids, setIds] = useState(''), [pin, setPin] = useState(''), t = q.trim().toLowerCase();
+  const list = S.customers.filter(c => !t || `${c.name} ${c.company}`.toLowerCase().includes(t)).sort((a, b) => a.name.localeCompare(b.name));
+  const Card = ({ icon, title, n, children }) => html`<details class="setc"><summary><span class="ri"><${Icon} n=${icon} /></span><b>${title}</b><small>${n}</small><${Icon} n="chevron-right" /></summary><div>${children}</div></details>`;
+  return html`<section class="pad setup"><button type="button" class="back" onClick=${() => goTab('now')}><${Icon} n="chevron-left" />Live</button><h1>Set-up</h1>
+    ${Card({ icon: 'users', title: 'Customers', n: S.customers.length, children: html`<${Btn} kind="main wide" icon="upload" onClick=${() => openSheet(ImportSheet, { label: 'Add customers', tall: true })}>Add customers</${Btn}>
+      <label class="search" for="xq"><${Icon} n="search" /><span class="sr">Search</span><input id="xq" type="search" placeholder="Search the list" value=${q} onInput=${e => setQ(e.target.value)} /></label><ul class="list">${list.slice(0, 30).map(c => html`<li key=${c.id}><div class="row"><span class="rt"><b>${c.name}</b><small>${[c.company, c.hostName, c.day && fmtDay(c.day)].filter(Boolean).join(', ')}</small></span><${Twice} small label=${`Remove ${c.name}`} onClick=${() => { act.delCustomer(c); say('Removed'); }} /></div></li>`)}</ul>${list.length > 30 && html`<p class="hint left">Showing 30 of ${list.length}. Search to find others.</p>`}` })}
+    ${Card({ icon: 'crown', title: 'Leadership', n: S.leaders.length, children: html`<ul class="list">${S.leaders.map(x => html`<li key=${x.id}><div class="row"><span class="rt"><b>${x.name}</b><small>${x.title}, NTID ${x.ntid}</small></span><${Twice} small label=${`Remove ${x.name}`} onClick=${() => act.delLeader(x)} /></div></li>`)}</ul>
+      <form onSubmit=${e => { e.preventDefault(); if (!l.name.trim() || cleanId(l.ntid).length < 3) return say('Add a name and an NTID.', 'bad'); act.addLeader({ ...l, name: l.name.trim(), title: l.title.trim() }); setL({ name: '', title: '', ntid: '' }); }}><${Field} id="ln" label="Name" value=${l.name} onInput=${e => setL({ ...l, name: e.target.value })} /><div class="two"><${Field} id="lt" label="Role" value=${l.title} onInput=${e => setL({ ...l, title: e.target.value })} /><${Field} id="li" label="NTID" value=${l.ntid} onInput=${e => setL({ ...l, ntid: e.target.value })} /></div><button class="btn soft wide" type="submit"><${Icon} n="plus" /><span>Add leader</span></button></form>` })}
+    ${Card({ icon: 'lock', title: 'Who can log in', n: s.listOnly ? 'Team list only' : 'Anyone with the link', children: html`<label class="check" for="lo"><input id="lo" type="checkbox" checked=${s.listOnly} onChange=${e => { if (e.target.checked && !S.roster.length) { e.target.checked = false; return say('Add the team NTIDs first.', 'bad'); } act.set({ listOnly: e.target.checked }); }} />Only people on the team list</label><p class="soft">Turn this on before real customer names go in. ${S.roster.length} ${S.roster.length === 1 ? 'NTID' : 'NTIDs'} on the list.</p>
+      <label class="field" for="ri"><span>Add NTIDs, one on each line</span><textarea id="ri" rows="4" value=${ids} onInput=${e => setIds(e.target.value)}></textarea></label><${Btn} kind="soft wide" icon="plus" disabled=${!ids.trim()} onClick=${async () => { const a = [...new Set(ids.split(/[\s,;]+/).map(cleanId).filter(x => x.length > 2))]; setIds(''); await act.importRoster(a); say(`${a.length} NTIDs added`, 'ok'); }}>Add to the team list</${Btn}>` })}
+    ${Card({ icon: 'map-pin', title: 'Stations on duty', n: `${STATIONS.length - s.off.length} of ${STATIONS.length}`, children: html`<p class="soft">Switch off stations that do not need an SDP. Customers can still visit them.</p><ul class="list">${STATIONS.map(x => html`<li key=${x.id}><label class="row" for=${'o' + x.id}><${Plate} id=${x.id} /><span class="rt"><b>${x.short}</b></span><input class="switch" id=${'o' + x.id} type="checkbox" role="switch" checked=${!s.off.includes(x.id)} onChange=${e => act.set({ off: e.target.checked ? s.off.filter(y => y !== x.id) : [...s.off, x.id] })} /></label></li>`)}</ul>` })}
+    ${Card({ icon: 'calendar-days', title: 'Event days and PIN', n: `${fmtDay(s.firstDay, { day: 'numeric' })} to ${fmtDay(s.lastDay, { day: 'numeric', month: 'short' })}`, children: html`<div class="two"><${Field} id="fd" type="date" label="First day" value=${s.firstDay} onChange=${e => e.target.value && act.set({ firstDay: e.target.value, lastDay: e.target.value > s.lastDay ? e.target.value : s.lastDay })} /><${Field} id="ld" type="date" label="Last day" value=${s.lastDay} min=${s.firstDay} onChange=${e => e.target.value >= s.firstDay && act.set({ lastDay: e.target.value })} /></div>
+      <div class="two"><label class="field" for="oh"><span>Opens</span><select id="oh" value=${s.open} onChange=${e => act.set({ open: +e.target.value })}>${[7, 8, 9, 10, 11].map(h => html`<option value=${h}>${fmtMin(h * 60)}</option>`)}</select></label><label class="field" for="ch"><span>Closes</span><select id="ch" value=${s.close} onChange=${e => act.set({ close: +e.target.value })}>${[16, 17, 18, 19, 20, 21].map(h => html`<option value=${h}>${fmtMin(h * 60)}</option>`)}</select></label></div>
+      <${Field} id="np" label="New core team PIN, 6 digits" inputmode="numeric" maxlength="6" autocomplete="off" value=${pin} onInput=${e => setPin(e.target.value.replace(/\D/g, ''))} /><${Btn} kind="soft wide" disabled=${pin.length !== 6} onClick=${async () => { try { await B.setPin(pin); setPin(''); say('PIN changed', 'ok'); } catch (e) { say('The PIN was not changed.', 'bad'); } }}>Change PIN</${Btn}>` })}
+  </section>`;
+}
+
+/* ---------- profile, alerts and sample tools ---------- */
+const alertIcon = { unmanned: 'triangle-alert', break: 'coffee', manned: 'circle-check', leader: 'calendar-clock', report: 'chart-column' };
+const unread = () => S.alerts.filter(a => a.at > LS.get('seen', 0) && a.byNtid !== (S.me || {}).ntid).length;
+function AlertSheet() {
+  const [seen] = useState(LS.get('seen', 0)), list = S.alerts.filter(a => a.day === today()).sort((a, b) => b.at - a.at).slice(0, 60);
+  useEffect(() => { LS.set('seen', now()); emit(); }, []);
+  return html`<h2>Alerts today</h2>${list.length ? html`<ul class="alerts">${list.map(a => html`<li key=${a.id} class=${cls(a.type, a.at > seen && 'new')}><${Icon} n=${alertIcon[a.type] || 'bell'} /><p>${a.text}<small>${fmtTime(a.at)}</small></p></li>`)}</ul>` : html`<p class="none">${alertKey(S.me) ? 'No alerts yet today.' : 'Alerts go to Reserve, Sales and the core team.'}</p>`}`;
+}
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+function PushCard() {
+  const [st, setSt] = useState(B.mode === 'demo' ? 'demo' : !alertKey(S.me) ? 'na' : isIOS && !standalone() ? 'ios' : !('Notification' in window) ? 'no' : Notification.permission === 'granted' && LS.get('token', null) ? 'on' : Notification.permission === 'denied' ? 'denied' : 'off');
+  const go = async () => { try { if (await Notification.requestPermission() !== 'granted') return setSt('denied'); await B.push(); setSt('on'); say('Phone alerts are on', 'ok'); } catch (e) { console.error(e); say('Could not turn on alerts. Try again.', 'bad'); } };
+  if (st === 'na') return null;
+  return html`<div class="push"><${Icon} n="bell" /><div><b>Phone alerts</b><small>${{ demo: 'These start working once Firebase is connected. Alerts inside the app work now.', ios: 'On iPhone, tap Share in Safari, then Add to Home Screen. Open the app from there and come back here.', no: 'This browser cannot show phone alerts. Use Chrome on Android, or Safari on iPhone.', on: 'On. You will be alerted even when the phone is locked.', denied: 'Blocked in your phone settings. Allow notifications for this app there.', off: 'Get alerts even when the phone is locked.' }[st]}</small></div>${st === 'off' && html`<${Btn} kind="main sm" onClick=${go}>Turn on</${Btn}>`}</div>`;
+}
+function ProfileSheet() {
+  const me = S.me, d = myDuty();
+  return html`<div class="shead"><span class="av xl">${me.name.split(' ').map(x => x[0]).slice(0, 2).join('')}</span><div><h2>${me.name}</h2><p class="soft">${ROLES[me.role].name}${me.group ? `, ${GROUP[me.group]}` : ''}, NTID ${me.ntid}</p></div></div>
+    <${PushCard} />
+    ${me.role === 'core' && html`<${Btn} kind="soft wide" icon="settings" onClick=${() => goTab('setup')}>Set-up</${Btn}>`}
+    ${B.mode === 'demo' && html`<${Btn} kind="soft wide" icon="eye" onClick=${() => { closeSheet(); openSheet(DemoSheet, { label: 'Try the app' }); }}>Try it as someone else</${Btn}>`}
+    <${Btn} kind="soft wide" icon="log-out" onClick=${() => { closeAll(); signOut(); }}>Change role or log out</${Btn}>${d && d.status === 'on' && html`<p class="hint">This also checks you out of ${ST[d.stationId].short}.</p>`}`;
+}
+function DemoSheet() {
+  const me = S.me, as = async o => { closeAll(); const d = myDuty(); if (d) act.finishDay(); await signIn({ name: (LS.get('last', {}).name || me.name), ntid: cleanId(LS.get('last', {}).ntid || me.ntid), stations: [], group: null, ...o }); UI.tab = ROLES[o.role].tabs[0][0]; scrollTo(0, 0); emit(); };
+  const ghost = fn => { const keep = S.me; fn(); S.me = keep; closeSheet(); };
+  const leave = (id, all) => ghost(() => { const on = onAt(id); (all ? on : on.slice(0, 1)).forEach(p => { S.me = { ...S.me, ntid: p.id, name: p.name, group: p.group }; act.checkOut(id); }); });
+  const target = STATIONS.find(s => onAt(s.id).length === 2 && !(myDuty() && myDuty().stationId === s.id)), mine = myDuty() && myDuty().stationId;
+  return html`<h2>Try the app</h2><p class="soft">Everyone here is made up, and it all stays on this phone. It is ${fmtTime(now())} on ${fmtDay(today())}.</p>
+    <h3>Switch to</h3><div class="tries">${[['sales', 'briefcase', 'Sales', {}], ['sdp', 'shield-check', 'SDP, Tech Room', { group: 'tech' }], ['sdp', 'life-buoy', 'SDP, Reserve', { group: 'reserve' }], ['core', 'layout-dashboard', 'Core team', {}], ['leader', 'crown', 'Leadership', {}]].map(([r, i, t, o]) => html`<button type="button" key=${t} onClick=${() => as({ role: r, ...o })}><${Icon} n=${i} />${t}</button>`)}</div>
+    <h3>Make something happen</h3><div class="tries">
+      ${target && html`<button type="button" onClick=${() => leave(target.id, false)}><${Icon} n="coffee" />One SDP leaves ${target.short}</button><button type="button" onClick=${() => leave(target.id, true)}><${Icon} n="triangle-alert" />Both leave ${target.short}</button>`}
+      ${mine && html`<button type="button" onClick=${() => { const s = B.peek('sessions').find(x => !x.end && !x.stationIds.includes(mine)); closeSheet(); if (!s) return say('No live customer left to send over.'); fire(B.patch('sessions', s.id, { ['visits.' + mine]: { at: now(), r: { interest: 5, fit: 4, demo: 5, next: 4 } }, stationIds: [...s.stationIds, mine] })); say(`${s.customer} visited your station`, 'ok'); }}><${Icon} n="footprints" />A customer visits my station</button>`}
+    </div><button type="button" class="link" onClick=${() => { B.reset(); closeAll(); signOut(); say('Sample data reset'); }}>Start over with fresh sample data</button>`;
+}
+
+/* ---------- frame ---------- */
+const VIEWS = { visit: VisitTab, history: () => html`<${SessionList} title="Your customers" mode="sales" />`, visitors: () => html`<${SessionList} title="Visitors to your station" mode="sdp" />`, sessions: () => html`<${SessionList} title="Customer sessions" mode="core" />`, rooms: Rooms, info: InfoTab, duty: DutyTab, map: MapTab, now: NowTab, schedule: ScheduleTab, report: ReportTab, setup: SetupTab, mine: LeaderTab };
+let lastAlerts = null;
+function watchAlerts() { // show a banner when a new alert lands
+  if (!S.me) { lastAlerts = null; return; }
+  const ids = new Set(S.alerts.map(a => a.id)), key = alertKey(S.me);
+  if (lastAlerts && lastAlerts.key === key) {
+    const fresh = S.alerts.filter(a => !lastAlerts.ids.has(a.id) && a.byNtid !== S.me.ntid && a.at > now() - 12e4).sort((a, b) => b.at - a.at)[0];
+    if (fresh) { UI.banner = fresh; buzz(fresh.type === 'unmanned' ? [120, 60, 120] : 60); clearTimeout(watchAlerts.t); watchAlerts.t = setTimeout(() => { UI.banner = null; emit(); }, 7000); }
+    lastAlerts.ids = ids;
+  } else lastAlerts = { key, ids };
+}
+function App() {
+  const [, tick] = useState(0);
+  useEffect(() => { const f = () => { watchAlerts(); tick(x => x + 1); }; subs.add(f); const t = setInterval(() => tick(x => x + 1), 20000); const n = () => { S.online = navigator.onLine; emit(); }; addEventListener('online', n); addEventListener('offline', n); return () => { subs.delete(f); clearInterval(t); }; }, []);
+  useEffect(() => { document.body.style.overflow = UI.sheets.length ? 'hidden' : ''; });
+  const me = S.me, over = html`${UI.sheets.map((s, i) => html`<${Sheet} key=${s.id} s=${s} top=${i === UI.sheets.length - 1} />`)}
+    <div class="live" aria-live="polite">${UI.toast && html`<div class=${cls('toast', UI.toast.tone)} key=${UI.toast.id}>${UI.toast.text}</div>`}</div>
+    <div aria-live="assertive">${UI.banner && me && html`<button type="button" class=${cls('banner', UI.banner.type)} key=${UI.banner.id} onClick=${() => { const b = UI.banner; UI.banner = null; if (b.stationId && me.role !== 'leader') { UI.sheets = []; openSheet(StationSheet, { props: { id: b.stationId }, label: 'Station' }); } else openSheet(AlertSheet, { label: 'Alerts' }); }}><${Icon} n=${alertIcon[UI.banner.type] || 'bell'} s=${24} /><span>${UI.banner.text}</span></button>`}</div>`;
+  if (!me) return html`<${Entry} />${over}`;
+  const tabs = ROLES[me.role].tabs, tab = VIEWS[UI.tab] && (tabs.some(t => t[0] === UI.tab) || (UI.tab === 'setup' && me.role === 'core')) ? UI.tab : tabs[0][0], View = VIEWS[tab], n = unread();
+  return html`<div class="app">
+    <header class="top"><span class="brand"><${Tiles} small />BMGE 2027</span>${B.mode === 'demo' && html`<button type="button" class="demo" onClick=${() => openSheet(DemoSheet, { label: 'Try the app' })}>Sample data</button>`}
+      <button type="button" class="tbtn" aria-label=${n ? `Alerts, ${n} new` : 'Alerts'} onClick=${() => openSheet(AlertSheet, { label: 'Alerts' })}><${Icon} n="bell" s=${22} />${n > 0 && html`<i>${n > 9 ? '9+' : n}</i>`}</button>
+      <button type="button" class="tbtn me" aria-label="Your profile" onClick=${() => openSheet(ProfileSheet, { label: 'Profile' })}>${me.name.split(' ').map(x => x[0]).slice(0, 2).join('').toUpperCase()}</button></header>
+    ${!S.online && html`<p class="offline" role="status">You are offline. Sessions and notes are kept and sent when you are back.</p>`}
+    <main key=${tab + me.role}><${View} /></main>
+    <nav class="nav" aria-label="Main">${tabs.map(([k, t, i]) => html`<button type="button" key=${k} class=${tab === k && 'on'} aria-current=${tab === k ? 'page' : null} onClick=${() => goTab(k)}><${Icon} n=${i} s=${22} /><span>${t}</span></button>`)}</nav>
+  </div>${over}`;
+}
+
+/* ---------- start ---------- */
+(async function boot() {
+  const cfg = window.STALL_CONFIG || {}, root = document.getElementById('app');
+  try {
+    B = cfg.firebase && cfg.firebase.apiKey ? await liveBackend(cfg) : demoBackend();
+    S.mode = B.mode; await B.start();
+    const me = LS.get('me', null);
+    if (me && (B.mode === 'live' || me.role)) { S.me = me; B.scope(me); UI.tab = (ROLES[me.role] || ROLES.sales).tabs[0][0]; }
+  } catch (e) {
+    console.error(e);
+    root.innerHTML = '<div class="boot"><h1>Could not connect</h1><p>Check your connection and open the app again.</p></div>'; return;
+  }
+  root.textContent = ''; render(html`<${App} />`, root);
+  try { if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !window.claude) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
+})();
+</script>
+</body>
+</html>

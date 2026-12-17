@@ -1,0 +1,110 @@
+rules_version = '2';
+// Who can see and change what. The app hides buttons, but these rules are the real lock.
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function mine(uid) { return signedIn() && request.auth.uid == uid; }
+    function event() { return get(/databases/$(db)/documents/settings/event).data; }
+    function listed(ntid) { return event().listOnly != true || exists(/databases/$(db)/documents/roster/$(ntid)); }
+    function core() { return signedIn() && exists(/databases/$(db)/documents/coreKeys/$(request.auth.uid)); }
+    function me() { return get(/databases/$(db)/documents/users/$(request.auth.uid)).data; }
+    function member() { return signedIn() && (core() || me().role == 'leader' || listed(me().ntid)); }
+    function sales() { return member() && me().role == 'sales'; }
+    function sdp() { return member() && me().role == 'sdp'; }
+    function leader() { return signedIn() && me().role == 'leader'; }
+    function sawMe(ids) {
+      let s = me().stations;
+      return (s.size() > 0 && s[0] in ids) || (s.size() > 1 && s[1] in ids) || (s.size() > 2 && s[2] in ids)
+          || (s.size() > 3 && s[3] in ids) || (s.size() > 4 && s[4] in ids);
+    }
+
+    // The core team PIN. Nobody can read it back, it can only be matched.
+    match /secrets/core {
+      allow read: if false;
+      allow create: if signedIn() && request.resource.data.pin.matches('^[0-9]{6}$');
+      allow update: if core() && request.resource.data.pin.matches('^[0-9]{6}$');
+    }
+    match /coreKeys/{uid} {
+      allow read: if false;
+      allow create, update: if mine(uid) && request.resource.data.keys().hasOnly(['pin'])
+        && request.resource.data.pin == getAfter(/databases/$(db)/documents/secrets/core).data.pin;
+      allow delete: if mine(uid);
+    }
+
+    match /settings/event {
+      allow read: if signedIn();
+      allow create: if signedIn() && existsAfter(/databases/$(db)/documents/coreKeys/$(request.auth.uid));
+      allow update: if core();
+    }
+
+    match /users/{uid} {
+      allow get: if mine(uid);
+      allow create, update: if mine(uid)
+        && request.resource.data.ntid.matches('^[a-z0-9._-]{3,40}$')
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.stations is list && request.resource.data.stations.size() <= 5
+        && ( (request.resource.data.role == 'core' && request.resource.data.key == 'core' && core())
+          || (request.resource.data.role == 'sales' && request.resource.data.key == 'sales' && listed(request.resource.data.ntid))
+          || (request.resource.data.role == 'sdp' && (request.resource.data.key == null || request.resource.data.key == 'reserve') && listed(request.resource.data.ntid))
+          || (request.resource.data.role == 'leader' && request.resource.data.key == 'leader:' + request.resource.data.ntid
+              && exists(/databases/$(db)/documents/leaders/$(request.resource.data.ntid))) );
+      allow delete: if mine(uid);
+    }
+
+    match /roster/{ntid} { allow read, write: if core(); }
+    match /leaders/{ntid} { allow read, write: if core(); }
+    match /info/{id} { allow read: if member(); allow write: if core(); }
+
+    match /customers/{id} {
+      allow read: if core() || sales();
+      allow create: if core() || (sales() && request.resource.data.source == 'walkin' && request.resource.data.hostNtid == me().ntid);
+      allow update, delete: if core();
+    }
+
+    match /sessions/{id} {
+      allow read: if core() || (sales() && resource.data.salesNtid == me().ntid) || (sdp() && sawMe(resource.data.stationIds));
+      allow create: if sales() && request.resource.data.salesNtid == me().ntid;
+      allow update: if sales() && resource.data.salesNtid == me().ntid && request.resource.data.salesNtid == me().ntid;
+      allow delete: if sales() && resource.data.salesNtid == me().ntid;
+    }
+    match /salesNotes/{id} {
+      allow read: if core() || (sales() && resource.data.salesNtid == me().ntid);
+      allow create: if sales() && request.resource.data.byNtid == me().ntid && request.resource.data.salesNtid == me().ntid;
+      allow delete: if sales() && resource.data.byNtid == me().ntid;
+    }
+    match /sdpNotes/{id} {
+      allow read: if core() || (sales() && resource.data.salesNtid == me().ntid) || (sdp() && resource.data.stationId in me().stations);
+      allow create: if sdp() && request.resource.data.byNtid == me().ntid && request.resource.data.stationId in me().stations;
+      allow delete: if sdp() && resource.data.byNtid == me().ntid;
+    }
+
+    match /duty/{ntid} {
+      allow read: if member();
+      allow create, update: if core() || (sdp() && ntid == me().ntid);
+      allow delete: if core();
+    }
+    match /dutyLog/{id} {
+      allow read: if core();
+      allow create: if sdp() && request.resource.data.ntid == me().ntid;
+    }
+
+    match /alerts/{id} {
+      allow read: if core() || (member() && me().key in resource.data.aud);
+      allow create: if member() && request.resource.data.byNtid == me().ntid && request.resource.data.text.size() <= 300
+        && (core() || (sdp() && request.resource.data.type in ['break', 'unmanned', 'manned']));
+    }
+
+    // Rooms and leadership time. One document per half hour, so a slot can never be booked twice.
+    match /slots/{id} {
+      allow get: if member() && (resource == null || core() || (sales() && resource.data.kind == 'room') || (leader() && resource.data.leaderNtid == me().ntid));
+      allow list: if core() || (sales() && resource.data.kind == 'room') || (leader() && resource.data.leaderNtid == me().ntid);
+      allow create: if (core() || (sales() && request.resource.data.kind == 'room' && request.resource.data.res in ['mr1', 'mr2']))
+        && request.resource.data.byNtid == me().ntid
+        && id == request.resource.data.res + '_' + request.resource.data.day + '_' + string(request.resource.data.t);
+      allow update: if leader() && resource.data.leaderNtid == me().ntid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ack']);
+      allow delete: if core() || (sales() && resource.data.byNtid == me().ntid);
+    }
+  }
+}
